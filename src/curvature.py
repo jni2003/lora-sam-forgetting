@@ -120,6 +120,22 @@ def intruderForgettingShare(intruders): # Σ ½ ‖uᵀΔW‖² κ over intruder
     return share
 
 
+def removalChangeTerms(computeLoss, model, update, piece): # Eq. 3's terms for L(θ+Δ−d) − L(θ+Δ), from derivatives at θ
+    # Writing Eq. 3 at both points and subtracting: L(θ+Δ−d) − L(θ+Δ) ≈ −gᵀd − ΔᵀHd + ½dᵀHd.
+    # Watts et al.'s per-piece share is only ½dᵀHd; −ΔᵀHd couples the piece to the rest of the
+    # update and is reported separately because it can be the larger term.
+    # model must hold the base weights θ; piece's parameters must be a subset of update's.
+    pieceOverUpdate = {name: piece.get(name, torch.zeros_like(part)) for name, part in update.items()}  # H·d on all of Δ's weights
+    hessianTimesPiece = hessianVectorProduct(computeLoss, model, pieceOverUpdate)
+    terms = {
+        "gradientPart": -directionalDerivative(computeLoss, model, piece),        # −gᵀd
+        "crossPart": -innerProduct(update, hessianTimesPiece).item(),             # −ΔᵀHd
+        "ownPart": 0.5 * innerProduct(pieceOverUpdate, hessianTimesPiece).item(),  # ½dᵀHd: Watts et al.'s share
+    }
+    terms["predictedChange"] = terms["gradientPart"] + terms["crossPart"] + terms["ownPart"]
+    return terms
+
+
 def makeLanguageModelLoss(inputIds):  # function: model -> mean next-token loss on fixed token rows
     # Computed here, not with model(labels=...).loss, because transformers casts the scores to
     # float32 there, which hides small loss changes in float64 checks.

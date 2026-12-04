@@ -9,7 +9,7 @@ from transformers import LlamaConfig, LlamaForCausalLM
 from src.curvature import (directionalCurvature, directionalDerivative, finiteDifferenceCurvature, hessianVectorProduct,
                            intruderForgettingShare, lossChange,
                            makeChunkedLanguageModelLosses, meanOverChunks,
-                           innerProduct, makeLanguageModelLoss, rankOneDirection)
+                           innerProduct, makeLanguageModelLoss, rankOneDirection, removalChangeTerms)
 
 
 @pytest.fixture(autouse=True)
@@ -185,3 +185,20 @@ def test_gradient_term_and_exact_loss_change_on_a_quadratic():
     dHd, _ = directionalCurvature(computeLoss, model, step)
     assert abs(lossChange(computeLoss, model, step) - (gradientTerm + 0.5 * dHd)) < 1e-9
     assert torch.equal(model.theta.detach(), thetaBefore)  # weights restored after measuring
+
+
+def test_removal_terms_predict_removing_a_piece_of_the_update_exactly_on_a_quadratic():
+    # Removing piece d from update Δ: for a quadratic, L(θ+Δ−d) − L(θ+Δ) = −gᵀd − ΔᵀHd + ½dᵀHd exactly.
+    # Catches a wrong sign or a missing cross term, which the earlier per-piece share ½dᵀHd leaves out.
+    model = Quadratic()
+    computeLoss = lambda m: m.loss()
+    generator = torch.Generator().manual_seed(8)
+    update = {"theta": torch.randn(6, generator=generator)}
+    piece = {"theta": update["theta"] * torch.tensor([1.0, 1.0, 0.0, 0.0, 0.0, 0.0])}  # first two coordinates of Δ
+    terms = removalChangeTerms(computeLoss, model, update, piece)
+
+    with torch.no_grad():
+        model.theta += update["theta"]  # move to the "fine-tuned" point θ+Δ
+    exactChange = lossChange(computeLoss, model, {"theta": -piece["theta"]})
+    assert abs(terms["predictedChange"] - exactChange) < 1e-9
+    assert abs(terms["crossPart"]) > 1e-3  # the cross term matters here, so the check isn't passing by luck
