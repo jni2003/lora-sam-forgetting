@@ -3,7 +3,8 @@
 
 import torch
 
-from src.intruders import countIntruders, leftSingular, maxSimilarities, splitByThreshold, topSingularTriplets
+from src.intruders import (countIntruders, leftSingular, maxSimilarities, splitByThreshold, topSingularTriplets,
+                           updateNormsAlongTop)
 
 
 # A fake "pretrained" matrix whose directions are stable, so only what we add can create intruders
@@ -62,3 +63,21 @@ def test_split_by_threshold_is_strictly_below_eps():
     intruders, others = splitByThreshold(entries, 0.6)
     assert [e["maxSim"] for e in intruders] == [0.2]
     assert [e["maxSim"] for e in others] == [0.6, 0.9]
+
+
+# Strength of a planted update along the intruder it creates: the planted size, not the larger σ of W0 + update
+def test_update_norm_along_planted_intruder_is_its_strength():
+    W0 = baseMatrix()
+    g = torch.Generator().manual_seed(2)
+    u = torch.randn(256, generator=g, dtype=torch.float64)
+    v = torch.randn(256, generator=g, dtype=torch.float64)
+    u, v = u / u.norm(), v / v.norm()
+    Wt = W0 + 20 * torch.outer(u, v)
+    updateNorms = updateNormsAlongTop(W0, Wt)
+    topVector = topSingularTriplets(Wt, k=1)[0][:, 0]
+    # ΔW = 20·u vᵀ, so along the top vector the update is exactly 20·|cos(top vector, u)|; the top vector
+    # tilts a little toward W0's strongest direction (σ 10), so this is a bit under 20 (σ itself was 20-25)
+    assert abs(updateNorms[0] - 20 * abs(topVector @ u)) < 1e-10
+    assert 18 < updateNorms[0] <= 20
+    assert max(updateNorms[1:]) < 0.5 * 20    # the other top vectors are W0's own, carrying little of the update
+    assert max(updateNormsAlongTop(W0, W0.clone())) == 0  # no update, no strength

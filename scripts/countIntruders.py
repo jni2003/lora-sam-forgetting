@@ -3,7 +3,7 @@
 
 Usage (on the cluster, CPU partition):
     python -m scripts.countIntruders --runs checkpoints/finetuned/*_lr5e-4
-Writes results/intruders.json (per run, per matrix: maxSims and sigmas).
+Writes results/intruders.json (per run, per matrix: maxSims, sigmas, and the update's norm along each vector).
 """
 
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 from transformers import LlamaForCausalLM
 
 from src.convert import load_olmo_as_llama
-from src.intruders import countIntruders, leftSingular, maxSimilarities
+from src.intruders import countIntruders, leftSingular, maxSimilarities, updateNormsAlongTop
 
 MATRIX_TYPES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]  # same as LoRA targets
 
@@ -34,6 +34,7 @@ def attentionAndMlpWeights(model): # {name: weight}, e.g. 'model.layers.3.mlp.up
 
 # For each run: compare every fine-tuned matrix with the same matrix in its base model
 baseU = {}  # base name -> {matrix name: U0}; each base's SVDs are done once and reused across runs
+baseWeights = {}  # base name -> {matrix name: W0}, for the update ΔW = W_tuned − W0
 results = {"k": args.k, "runs": {}}
 for runDir in sorted(args.runs):
     runName = Path(runDir).name
@@ -43,7 +44,8 @@ for runDir in sorted(args.runs):
     if base not in baseU:
         print(f"SVD of base {base} ...")
         baseModel = load_olmo_as_llama(f"{args.base_dir}/olmo-60m-{base}")
-        baseU[base] = {n: leftSingular(w)[0] for n, w in attentionAndMlpWeights(baseModel).items()}
+        baseWeights[base] = attentionAndMlpWeights(baseModel)
+        baseU[base] = {n: leftSingular(w)[0] for n, w in baseWeights[base].items()}
         del baseModel
 
     # Lines 2-6 of Algorithm 1 for every matrix: SVD of W_tuned and best |cos| of its top k vectors
@@ -52,7 +54,8 @@ for runDir in sorted(args.runs):
     matrices = {}
     for name, w in tuned.items():
         sims, sigmas = maxSimilarities(baseU[base][name], w, args.k)
-        matrices[name] = {"maxSims": sims, "sigmas": sigmas}
+        updateNorms = updateNormsAlongTop(baseWeights[base][name], w, args.k)
+        matrices[name] = {"maxSims": sims, "sigmas": sigmas, "updateNorms": updateNorms}
     results["runs"][runName] = {"base": base, "matrices": matrices}
 
 # Print a table: total intruders over all matrices at each ε (out of 56 matrices × k vectors checked)

@@ -31,6 +31,13 @@ def topSingularTriplets(W, k=10): # (U[:, :k], S[:k], Vh[:k]) of W in float64, l
     return U[:, :k], S[:k], Vh[:k]
 
 
+# Not part of Algorithm 1: intruder strength, since a count treats a barely-there intruder like a dominant one
+def updateNormsAlongTop(W0, Wt, k=10): # ‖u_jᵀ(Wt − W0)‖ for Wt's top-k left singular vectors u_j, largest σ first
+    # σ_j = ‖u_jᵀWt‖ also counts base weights along u_j; the update's part is what enters the forgetting share ½‖uᵀΔW‖²κ
+    U, _, _ = topSingularTriplets(Wt, k)
+    return (U.T @ (Wt.double() - W0.double())).norm(dim=1).tolist()
+
+
 # Lines 7-10 of Algorithm 1 on saved results: which saved top-k entries are intruders at this ε
 def splitByThreshold(entries, eps): # (intruders, others) from dicts with a "maxSim" key, e.g. results/curvature.json entries
     intruders = [entry for entry in entries if entry["maxSim"] < eps]  # strictly below ε, as in Definition 3.1

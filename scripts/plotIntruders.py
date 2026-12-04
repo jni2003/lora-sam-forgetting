@@ -1,7 +1,11 @@
 #AI Generated script to plot intruder count vs forgetting
-"""Plot intruder count vs. forgetting: one point per fine-tuning run.
+"""Plot intruder count or strength vs. forgetting: one point per fine-tuning run.
 
-x = number of intruders (out of 560 checked vectors) at one threshold eps
+x = one intruder measure at threshold eps (--measure):
+    count:             number of intruders (out of 560 checked vectors)
+    sigmaSquared:      Σσ² over intruders (fine-tuned weight's strength along them)
+    updateNormSquared: Σ‖uᵀΔW‖² over intruders = ‖ΔW projected onto the intruders‖², the size that enters
+                       Watts et al.'s Eq. 3 share ½‖uᵀΔW‖²κ (needs intruders.json with "updateNorms")
 y = forgetting (run's DCLM loss minus its base model's DCLM loss)
 Colour = base model, marker = method. Shows whether intruder count tracks forgetting
 within a method, and whether it does across methods.
@@ -10,6 +14,7 @@ Reads results/intruders.json (scripts/countIntruders.py) and the per-run results
 Skips diverged runs and controls (same rules as scripts/plot_forgetting.py); seed reruns are averaged.
 
 Usage:  python -m scripts.plotIntruders --eps 0.6 --out results/intruders_vs_forgetting.png
+        python -m scripts.plotIntruders --eps 0.6 --measure updateNormSquared --out results/intruderStrength_vs_forgetting.png
 """
 
 import argparse
@@ -24,14 +29,23 @@ import matplotlib.pyplot as plt
 parser = argparse.ArgumentParser()
 parser.add_argument("--results-dir", default="results")
 parser.add_argument("--eps", type=float, default=0.6, help="intruder threshold")
+parser.add_argument("--measure", default="count", choices=["count", "sigmaSquared", "updateNormSquared"])
 parser.add_argument("--out", default="results/intruders_vs_forgetting.png")
 args = parser.parse_args()
+
+# How much each intruder adds to the x value, from its saved (σ, ‖uᵀΔW‖)
+CONTRIBUTION = {"count": lambda sigma, updateNorm: 1,
+                "sigmaSquared": lambda sigma, updateNorm: sigma ** 2,
+                "updateNormSquared": lambda sigma, updateNorm: updateNorm ** 2}
+AXIS_LABELS = {"count": "intruder dimensions (of 560, ε = {eps})",
+               "sigmaSquared": "Σσ² over intruders (ε = {eps})",
+               "updateNormSquared": "‖ΔW projected onto intruders‖² (ε = {eps})"}
 resultsDir = Path(args.results_dir)
 
 intruderRuns = json.loads((resultsDir / "intruders.json").read_text())["runs"]
 baseEval = {base: json.loads((resultsDir / f"base_eval_{base}.json").read_text())["datasets"] for base in ["sam", "adamw"]}
 
-# Collect (base, method, lr) -> list of (intruders, forgetting), one entry per seed
+# Collect (base, method, lr) -> list of (intruder measure, forgetting), one entry per seed
 runs = {}
 for runName, intruderData in intruderRuns.items():
     run = json.loads((resultsDir / f"{runName}.json").read_text())
@@ -42,8 +56,15 @@ for runName, intruderData in intruderRuns.items():
         continue  # diverged
     rank = run["args"]["lora_rank"]
     method = "full" if rank is None else f"LoRA r{rank}"
-    maxSims = [s for matrix in intruderData["matrices"].values() for s in matrix["maxSims"]]
-    intruders = sum(s < args.eps for s in maxSims)
+    if args.measure == "updateNormSquared" and "updateNorms" not in next(iter(intruderData["matrices"].values())):
+        raise SystemExit(f"{runName} has no updateNorms: rerun scripts.countIntruders first")
+    contribution = CONTRIBUTION[args.measure]
+    # Intruders are orthonormal within a matrix and matrices are separate, so squared norms add up exactly
+    intruders = sum(contribution(sigma, updateNorm)
+                    for matrix in intruderData["matrices"].values()
+                    for maxSim, sigma, updateNorm in zip(matrix["maxSims"], matrix["sigmas"],
+                                                         matrix.get("updateNorms", [None] * len(matrix["sigmas"])))  # None: older file, unused unless updateNormSquared
+                    if maxSim < args.eps)
     forgetting = run["eval"]["dclm_heldout"]["loss"] - baseEval[base]["dclm_heldout"]["loss"]
     runs.setdefault((base, method, run["args"]["lr"]), []).append((intruders, forgetting))
 
@@ -63,7 +84,7 @@ for base in ["sam", "adamw"]:
                 alpha=0.4, linestyle="-" if method == "full" else "--", zorder=1)  # thin line in lr order, to see each curve
         ax.scatter([p[3] for p in group], [p[4] for p in group], color=baseColors[base], marker=methodMarkers[method],
                    s=50, edgecolor="white", linewidth=1, label=f"{'SAM' if base == 'sam' else 'AdamW'}, {method}")
-ax.set_xlabel(f"intruder dimensions (of 560, ε = {args.eps})", fontsize=9)
+ax.set_xlabel(AXIS_LABELS[args.measure].format(eps=args.eps), fontsize=9)
 ax.set_ylabel("forgetting (change in DCLM loss, lower = forgot less)", fontsize=9)
 ax.grid(color="#e5e5e5", linewidth=0.6)
 ax.spines[["top", "right"]].set_visible(False)
@@ -73,4 +94,4 @@ fig.savefig(args.out, dpi=200)
 print(f"saved {args.out}")
 
 for p in sorted(points):
-    print(f"{p[0]:6} {p[1]:9} {p[2]:>8.1e} intruders {p[3]:6.1f}  forgetting {p[4]:+.3f}")
+    print(f"{p[0]:6} {p[1]:9} {p[2]:>8.1e} {args.measure} {p[3]:8.1f}  forgetting {p[4]:+.3f}")
