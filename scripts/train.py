@@ -35,6 +35,7 @@ parser.add_argument("--model", required=True, help="base checkpoint folder (raw 
 parser.add_argument("--train-data", default="data/starcoder_train.npy")
 parser.add_argument("--eval-data", nargs="+", required=True, help=".npy files to evaluate after training")
 parser.add_argument("--lr", type=float, required=True, help="peak learning rate")
+parser.add_argument("--constant-lr", action="store_true", help="no warmup or decay (annealing control)")
 parser.add_argument("--lora-rank", type=int, default=None, help="leave out for full fine-tuning")
 parser.add_argument("--lora-alpha", type=float, default=None, help="default: 2 x rank")
 parser.add_argument("--batch-size", type=int, default=64, help="rows per optimizer step")
@@ -58,7 +59,8 @@ numTrainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
 print(f"{args.run_name}: {numTrainable:,} trainable parameters on {device}")
 
 trainRows = np.load(args.train_data)[: args.max_train_rows]
-trainLosses = train(model, trainRows, args.lr, args.batch_size, args.micro_batch_size, device, args.seed)
+trainLosses, learningRates = train(model, trainRows, args.lr, args.batch_size, args.micro_batch_size, device,
+                                   args.seed, isConstantLr=args.constant_lr)
 trainSeconds = time.time() - startTime
 
 if args.lora_rank is not None:
@@ -77,6 +79,7 @@ results = {
     "device": device,
     "numTrainableParams": numTrainable,
     "trainLosses": trainLosses,
+    "learningRates": learningRates,  # the schedule that actually ran, so a constant run can be checked
     "eval": evalResults,
     "trainSeconds": round(trainSeconds, 1),
     "totalSeconds": round(time.time() - startTime, 1),

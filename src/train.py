@@ -6,6 +6,8 @@ which their paper tuned to 0 (Appendix C.2, Table 7):
     AdamW, betas (0.9, 0.95), eps 1e-8, weight decay 0, gradient clipping at norm 1.0,
     learning rate: linear warmup over the first 10% of steps, then cosine decay to 10% of the peak,
     batch of 64 rows x 1024 tokens, one pass over the data (10M tokens -> about 152 steps).
+Optionally a constant learning rate instead (no warmup, no decay): the annealing control, which
+separates a cooldown effect (Hägele et al. 2024) from what the fine-tuning data teaches.
 
 Full fine-tuning updates every weight. LoRA (Hu et al. 2022) freezes the pretrained weights and
 learns a low-rank update for each weight matrix W: W + (alpha / rank) * B @ A, where A is
@@ -40,8 +42,10 @@ def lr_multiplier(step, totalSteps, warmupFrac=0.1, finalFrac=0.1):
     return finalFrac + (1 - finalFrac) * cosine
 
 
-def train(model, rows, lr, batchSize, microBatchSize, device, seed, logEvery=10):
-    """Train for one pass over `rows` (shuffled). Returns the list of per-step training losses.
+def train(model, rows, lr, batchSize, microBatchSize, device, seed, isConstantLr=False, logEvery=10):
+    """Train for one pass over `rows` (shuffled). Returns (per-step training losses, per-step learning rates).
+
+    isConstantLr: keep the learning rate at `lr` for every step instead of warmup + cosine decay.
 
     A batch of 64 x 1024 tokens doesn't fit through the model at once (the output scores alone
     would be 64 x 1024 x 100,352 numbers), so each batch is split into micro-batches whose
@@ -57,13 +61,17 @@ def train(model, rows, lr, batchSize, microBatchSize, device, seed, logEvery=10)
     # Only trainable weights go to the optimizer (with LoRA: just the adapters).
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0)
-    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: lr_multiplier(s, totalSteps))
+    # No warmup in the constant case either: warming up from a lower rate would itself be a brief
+    # anneal, and the control must not anneal at all. Pretraining's cosine ended at 3e-5 (config.yaml),
+    # so a constant 3e-5 continues exactly where pretraining stopped.
+    multiplier = (lambda step: 1.0) if isConstantLr else (lambda step: lr_multiplier(step, totalSteps))
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, multiplier)
 
     # On the GPU, run the forward pass in bfloat16 (as in pretraining) for speed; weights stay fp32.
     autocast = torch.autocast("cuda", dtype=torch.bfloat16, enabled=(device == "cuda"))
 
     model.train()
-    losses = []
+    losses, learningRates = [], []
     startTime = time.time()
     for step in range(totalSteps):
         stepLoss = 0.0
@@ -82,8 +90,9 @@ def train(model, rows, lr, batchSize, microBatchSize, device, seed, logEvery=10)
         scheduler.step()
         optimizer.zero_grad()
         losses.append(stepLoss)
+        learningRates.append(stepLr)
         if step % logEvery == 0 or step == totalSteps - 1:
             print(f"step {step + 1}/{totalSteps}  loss {stepLoss:.4f}  "
                   f"lr {stepLr:.2e}  {time.time() - startTime:.0f}s", flush=True)
     model.eval()
-    return losses
+    return losses, learningRates

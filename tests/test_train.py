@@ -25,9 +25,19 @@ def test_lr_schedule_warms_up_then_decays_to_ten_percent():
     assert all(a >= b for a, b in zip(decay, decay[1:]))   # only goes down after warmup
 
 
+def test_train_follows_the_schedule_or_stays_constant():
+    # Checks the schedule the optimizer actually used, not just lr_multiplier: catches the flag not reaching it.
+    rows = pattern_rows(40)  # 20 steps: warmup is the first 2
+    _, scheduled = train(tiny_model(), rows, lr=1e-3, batchSize=2, microBatchSize=1, device="cpu", seed=0)
+    _, constant = train(tiny_model(), rows, lr=1e-3, batchSize=2, microBatchSize=1, device="cpu", seed=0,
+                        isConstantLr=True)
+    assert scheduled[0] == pytest.approx(5e-4) and scheduled[-1] < 2e-4  # warmup, then decay toward 1e-4
+    assert constant == pytest.approx([1e-3] * 20)
+
+
 def test_full_fine_tuning_lowers_the_loss():
     model = tiny_model()
-    losses = train(model, pattern_rows(40), lr=1e-2, batchSize=2, microBatchSize=1, device="cpu", seed=0)
+    losses, _ = train(model, pattern_rows(40), lr=1e-2, batchSize=2, microBatchSize=1, device="cpu", seed=0)
     assert len(losses) == 20
     assert losses[-1] < 0.5 * losses[0]
 
@@ -47,7 +57,7 @@ def test_lora_trains_adapters_and_leaves_base_weights_untouched():
     base = tiny_model()
     before = copy.deepcopy(base.state_dict())
     model = add_lora(base, rank=4, alpha=8)
-    losses = train(model, pattern_rows(40), lr=1e-2, batchSize=2, microBatchSize=1, device="cpu", seed=0)
+    losses, _ = train(model, pattern_rows(40), lr=1e-2, batchSize=2, microBatchSize=1, device="cpu", seed=0)
     assert losses[-1] < losses[0]
 
     trainable = {n for n, p in model.named_parameters() if p.requires_grad}
