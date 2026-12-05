@@ -1,0 +1,173 @@
+{
+ "settings": {
+  "base_dir": "checkpoints",
+  "eval_data": [
+   "data/dclm_heldout.npy",
+   "data/starcoder_val.npy"
+  ],
+  "rows": 64,
+  "batch_size": 4,
+  "out": "results/localizeRepair.json",
+  "minutes": 5.486466495196025
+ },
+ "bases": {
+  "adamw": {
+   "dclm_heldout": 3.6794161796569824,
+   "starcoder_val": 2.9316396713256836
+  },
+  "sam": {
+   "dclm_heldout": 3.6610045433044434,
+   "starcoder_val": 2.864628791809082
+  }
+ },
+ "runs": {
+  "adamw_constant_dclm_lr3e-5": {
+   "base": "adamw",
+   "fullChange": {
+    "dclm_heldout": -0.31778454780578613,
+    "starcoder_val": -0.38007688522338867
+   },
+   "groups": {
+    "embeddings": {
+     "relativeWeightChange": 0.017745866261213657,
+     "change": {
+      "dclm_heldout": -0.005658626556396484,
+      "starcoder_val": -0.01728224754333496
+     }
+    },
+    "outputLayer": {
+     "relativeWeightChange": 0.025458650368259294,
+     "change": {
+      "dclm_heldout": -0.02718830108642578,
+      "starcoder_val": -0.020913124084472656
+     }
+    },
+    "norms": {
+     "relativeWeightChange": 0.00035888255914340723,
+     "change": {
+      "dclm_heldout": -0.00024127960205078125,
+      "starcoder_val": -0.0001990795135498047
+     }
+    },
+    "attentionAndMlp": {
+     "relativeWeightChange": 0.01303810704864503,
+     "change": {
+      "dclm_heldout": -0.3118762969970703,
+      "starcoder_val": -0.38892173767089844
+     }
+    }
+   }
+  },
+  "adamw_constant_dclm_lr3e-6": {
+   "base": "adamw",
+   "fullChange": {
+    "dclm_heldout": -0.3173356056213379,
+    "starcoder_val": -0.3660290241241455
+   },
+   "groups": {
+    "embeddings": {
+     "relativeWeightChange": 0.00190545197004346,
+     "change": {
+      "dclm_heldout": -0.005917549133300781,
+      "starcoder_val": -0.011692523956298828
+     }
+    },
+    "outputLayer": {
+     "relativeWeightChange": 0.00276629497170677,
+     "change": {
+      "dclm_heldout": -0.01025080680847168,
+      "starcoder_val": -0.009455680847167969
+     }
+    },
+    "norms": {
+     "relativeWeightChange": 5.956489487147392e-05,
+     "change": {
+      "dclm_heldout": -0.0003609657287597656,
+      "starcoder_val": -0.000423431396484375
+     }
+    },
+    "attentionAndMlp": {
+     "relativeWeightChange": 0.0028435069118665857,
+     "change": {
+      "dclm_heldout": -0.31355977058410645,
+      "starcoder_val": -0.36313581466674805
+     }
+    }
+   }
+  },
+  "sam_constant_dclm_lr3e-5": {
+   "base": "sam",
+   "fullChange": {
+    "dclm_heldout": -0.30442261695861816,
+    "starcoder_val": -0.3354306221008301
+   },
+   "groups": {
+    "embeddings": {
+     "relativeWeightChange": 0.015676721696571482,
+     "change": {
+      "dclm_heldout": -0.010213136672973633,
+      "starcoder_val": -0.017864227294921875
+     }
+    },
+    "outputLayer": {
+     "relativeWeightChange": 0.02387785581458649,
+     "change": {
+      "dclm_heldout": -0.027978897094726562,
+      "starcoder_val": -0.029367446899414062
+     }
+    },
+    "norms": {
+     "relativeWeightChange": 0.00047756214452120133,
+     "change": {
+      "dclm_heldout": -0.0005221366882324219,
+      "starcoder_val": -0.0005357265472412109
+     }
+    },
+    "attentionAndMlp": {
+     "relativeWeightChange": 0.012069925198310766,
+     "change": {
+      "dclm_heldout": -0.29726672172546387,
+      "starcoder_val": -0.34001612663269043
+     }
+    }
+   }
+  },
+  "sam_constant_dclm_lr3e-6": {
+   "base": "sam",
+   "fullChange": {
+    "dclm_heldout": -0.29098939895629883,
+    "starcoder_val": -0.3027687072753906
+   },
+   "groups": {
+    "embeddings": {
+     "relativeWeightChange": 0.0016699297881478195,
+     "change": {
+      "dclm_heldout": -0.005845785140991211,
+      "starcoder_val": -0.009203433990478516
+     }
+    },
+    "outputLayer": {
+     "relativeWeightChange": 0.002478848567368728,
+     "change": {
+      "dclm_heldout": -0.009990215301513672,
+      "starcoder_val": -0.011141777038574219
+     }
+    },
+    "norms": {
+     "relativeWeightChange": 8.5840162309439e-05,
+     "change": {
+      "dclm_heldout": -0.0005528926849365234,
+      "starcoder_val": -0.0005311965942382812
+     }
+    },
+    "attentionAndMlp": {
+     "relativeWeightChange": 0.0030315426770822613,
+     "change": {
+      "dclm_heldout": -0.28726768493652344,
+      "starcoder_val": -0.298825740814209
+     }
+    }
+   }
+  }
+ }
+}
