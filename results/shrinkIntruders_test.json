@@ -1,0 +1,69 @@
+{
+ "settings": {
+  "base_dir": "checkpoints",
+  "results_dir": "results",
+  "data": "data/dclm_heldout.npy",
+  "rows": 1,
+  "rows_per_chunk": 1,
+  "eval_rows": 8,
+  "eval_batch_size": 8,
+  "k": 10,
+  "eps": 0.6,
+  "out": "results/shrinkIntruders_test.json",
+  "minutes": 0.4613573511441549,
+  "peakGpuMemoryGB": null
+ },
+ "runs": {
+  "sam_full_lr5e-4": {
+   "base": "sam",
+   "measuredForgetting": 0.4074726104736328,
+   "intruders": [
+    {
+     "matrix": "model.layers.1.self_attn.o_proj.weight",
+     "index": 8,
+     "maxSim": 0.5739156048613001,
+     "sigma": 0.7091131096802974,
+     "updateNorm": 0.07632657084477935,
+     "gradientPart": 0.00044841074850410223,
+     "crossPart": -0.0011912079062312841,
+     "ownPart": 1.843152494984679e-05,
+     "predictedChange": -0.0007243656327773351,
+     "exactChangeOnRows": -0.00037479400634765625
+    },
+    {
+     "matrix": "model.layers.4.self_attn.o_proj.weight",
+     "index": 7,
+     "maxSim": 0.5705594364737436,
+     "sigma": 0.957399822119107,
+     "updateNorm": 0.0702472426730318,
+     "gradientPart": 5.138038977747783e-05,
+     "crossPart": 0.00012725172564387321,
+     "ownPart": 8.423125109402463e-06,
+     "predictedChange": 0.0001870552405307535,
+     "exactChangeOnRows": 0.00021123886108398438
+    },
+    {
+     "matrix": "model.layers.6.self_attn.o_proj.weight",
+     "index": 7,
+     "maxSim": 0.5873437394532481,
+     "sigma": 0.9196437609687496,
+     "updateNorm": 0.059028082101503815,
+     "gradientPart": -0.0001493675954407081,
+     "crossPart": 0.00034211407182738185,
+     "ownPart": 3.209151827832102e-06,
+     "predictedChange": 0.00019595562821450585,
+     "exactChangeOnRows": -0.00012993812561035156
+    }
+   ],
+   "allIntruders": {
+    "gradientPart": 0.0003504235064610839,
+    "crossPart": -0.0007218399550765753,
+    "ownPart": 2.9664810426766053e-05,
+    "predictedChange": -0.00034175163818872534,
+    "exactChangeOnRows": -0.00029397010803222656,
+    "forgettingOnEvalRows": 0.3932003974914551,
+    "forgettingWithoutIntruders": 0.3931403160095215
+   }
+  }
+ }
+}
