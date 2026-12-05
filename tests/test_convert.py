@@ -6,9 +6,15 @@ matrices. Whether the real weights produce a sensible model is checked separatel
 pretraining-loss check on DCLM.
 """
 
-import torch
+import dataclasses
+from pathlib import Path
 
-from src.convert import convert_state_dict, llama_config_from_olmo
+import numpy as np
+import pytest
+import torch
+import torch.nn.functional as F
+
+from src.convert import convert_state_dict, llama_config_from_olmo, read_olmo_config
 from transformers import LlamaForCausalLM
 
 # Same architecture flags as the real checkpoints, but tiny sizes.
@@ -64,3 +70,56 @@ def test_packed_matrices_split_in_the_right_order():
     assert torch.equal(llama["model.layers.0.self_attn.v_proj.weight"], att[2 * d:])
     assert torch.equal(llama["model.layers.0.mlp.up_proj.weight"], ff[:half])
     assert torch.equal(llama["model.layers.0.mlp.gate_proj.weight"], ff[half:])
+
+
+# Forward-pass equivalence with the OLMo codebase itself (ai2-olmo). The checks above test names, shapes and
+# split order; these test that the converted Llama computes the same function as OLMo's own model, which also
+# covers RoPE, normalization and SwiGLU conventions. Skipped where ai2-olmo isn't installed (it pins older
+# library versions, so it lives in a separate environment; see the README).
+CHECKPOINT_DIR = Path("checkpoints/olmo-60m-sam")
+DCLM_SAMPLE = Path("data/dclm_tiny.npy")
+
+
+def buildOlmoModel(cfg): # OLMo's own model (random weights) for a config dict in config.yaml's model format
+    olmoConfig = pytest.importorskip("olmo.config")
+    olmoModel = pytest.importorskip("olmo.model")
+    knownFields = {field.name for field in dataclasses.fields(olmoConfig.ModelConfig)}
+    settings = {key: value for key, value in cfg.items() if key in knownFields}
+    settings.update(init_device="cpu", flash_attention=False)  # plain PyTorch attention on CPU
+    return olmoModel.OLMo(olmoConfig.ModelConfig(**settings)).eval()
+
+
+def convertedLlama(olmoModel, cfg): # our conversion of the same weights
+    llama = LlamaForCausalLM(llama_config_from_olmo(cfg)).eval()
+    llama.load_state_dict(convert_state_dict(olmoModel.state_dict(), cfg), strict=True)
+    return llama
+
+
+def test_converted_model_matches_olmo_forward_on_random_weights():
+    torch.manual_seed(0)
+    olmo = buildOlmoModel({**TINY_CFG, "vocab_size": 60})  # padded embedding (64) larger than the vocabulary, as in the real model
+    with torch.no_grad():
+        for parameter in olmo.parameters():  # random everywhere, including norm scales, so every weight's role is tested
+            parameter.copy_(torch.randn_like(parameter) * 0.3)
+    inputIds = torch.randint(0, TINY_CFG["embedding_size"], (2, 24), generator=torch.Generator().manual_seed(1))
+    with torch.no_grad():
+        olmoLogits = olmo(inputIds).logits
+        llamaLogits = convertedLlama(olmo, TINY_CFG)(inputIds).logits
+    assert torch.allclose(olmoLogits, llamaLogits, atol=1e-4, rtol=1e-4), (olmoLogits - llamaLogits).abs().max()
+
+
+def test_converted_checkpoint_matches_olmo_forward_on_dclm():
+    if not (CHECKPOINT_DIR / "model.pt").exists() or not DCLM_SAMPLE.exists():
+        pytest.skip("needs the real checkpoint and a DCLM sample")
+    cfg = read_olmo_config(CHECKPOINT_DIR)
+    olmo = buildOlmoModel(cfg)
+    olmo.load_state_dict(torch.load(CHECKPOINT_DIR / "model.pt", map_location="cpu", weights_only=True))
+    inputIds = torch.from_numpy(np.load(DCLM_SAMPLE)[:1].astype(np.int64))
+    with torch.no_grad():
+        olmoLogits = olmo(inputIds).logits
+        llamaLogits = convertedLlama(olmo, cfg)(inputIds).logits
+    lossOf = lambda logits: F.cross_entropy(logits[0, :-1], inputIds[0, 1:]).item()
+    print(f"loss OLMo {lossOf(olmoLogits):.6f}, converted {lossOf(llamaLogits):.6f}, "
+          f"max logit difference {(olmoLogits - llamaLogits).abs().max().item():.2e}")
+    assert abs(lossOf(olmoLogits) - lossOf(llamaLogits)) < 1e-4
+    assert torch.allclose(olmoLogits, llamaLogits, atol=1e-3)
