@@ -74,8 +74,10 @@ def test_packed_matrices_split_in_the_right_order():
 
 # Forward-pass equivalence with the OLMo codebase itself (ai2-olmo). The checks above test names, shapes and
 # split order; these test that the converted Llama computes the same function as OLMo's own model, which also
-# covers RoPE, normalization and SwiGLU conventions. Skipped where ai2-olmo isn't installed (it pins older
-# library versions, so it lives in a separate environment; see the README).
+# covers RoPE, normalization and SwiGLU conventions. Skipped where ai2-olmo isn't installed. Its dependency pins
+# conflict with ours, so it goes in a separate environment: our pinned torch/transformers/numpy/pyyaml/pytest,
+# then `pip install --no-deps ai2-olmo` plus what olmo.model imports (omegaconf, boto3, datasets, requests,
+# cached_path, importlib_resources); run with PYTHONPATH=. from the repo root.
 CHECKPOINT_DIR = Path("checkpoints/olmo-60m-sam")
 DCLM_SAMPLE = Path("data/dclm_tiny.npy")
 
