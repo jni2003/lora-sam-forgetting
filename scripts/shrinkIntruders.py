@@ -13,8 +13,12 @@ update's component along u, so removing it returns the matrix to its base weight
 Then all intruders at once (D = Σd; the u's in one matrix are orthonormal, so D is the update projected onto
 the intruders), again predicted vs exact on the rows, plus forgetting before and after removal on more rows.
 
+Shuttleworth et al.'s claim is a trade-off: removing intruders lowers forgetting while losing little of what was
+learned. So the fine-tuning (StarCoder validation) loss is also measured with and without all intruders, next to
+the base model's: the share of learning lost = (loss without − loss with) / (base loss − loss with).
+
 Usage (cluster, A100):
-    python -u -m scripts.shrinkIntruders --runs checkpoints/finetuned/{sam,adamw}_{full_lr8e-4,lora64_lr2e-3} \
+    python -u -m scripts.shrinkIntruders --runs checkpoints/finetuned/{sam,adamw}_{full_lr8e-4,lora64_lr2e-3,lora8_lr5e-3} \
         --out results/shrinkIntruders.json
 """
 
@@ -42,6 +46,9 @@ parser.add_argument("--data", default="data/dclm_heldout.npy", help="DCLM rows f
 parser.add_argument("--rows", type=int, default=8, help="rows of 1024 tokens for the derivatives; same batch as the curvature runs")
 parser.add_argument("--rows-per-chunk", type=int, default=1, help="rows processed at once; results are averaged (exact)")
 parser.add_argument("--eval-rows", type=int, default=512, help="rows for forgetting before/after removing all intruders (forward passes only)")
+parser.add_argument("--finetune-data", default="data/starcoder_val.npy", help="fine-tuning validation rows, for how much learning removal costs")
+parser.add_argument("--finetune-eval-rows", type=int, default=None,
+                    help="default: all rows, the same set as the run JSON's starcoder_val, so the loss with intruders can be checked against it")
 parser.add_argument("--eval-batch-size", type=int, default=8)
 parser.add_argument("--k", type=int, default=10, help="top-k fine-tuned singular vectors (Shuttleworth: 10)")
 parser.add_argument("--eps", type=float, default=0.6, help="intruder threshold")
@@ -125,6 +132,7 @@ heldOut = np.load(args.data)
 inputIds = torch.from_numpy(heldOut[: args.rows].astype(np.int64)).to(device)
 lossChunks = makeChunkedLanguageModelLosses(inputIds, args.rows_per_chunk)  # pretraining (DCLM) loss: H is its Hessian
 evalRows = heldOut[: args.eval_rows]  # includes the derivative rows; a bigger sample for the forgetting estimate
+finetuneRows = np.load(args.finetune_data)[: args.finetune_eval_rows]  # [:None] keeps every row
 
 startTime = time.time()
 results = {"settings": {key: value for key, value in vars(args).items() if key != "runs"}, "runs": {}}
@@ -135,6 +143,7 @@ for runDir in sorted(args.runs):  # sorted, so runs on the same base come togeth
     if base != currentBase:
         baseModel = loadBaseModel(base, device)
         baseEvalLoss = evalLoss(baseModel, evalRows, device)
+        baseFinetuneLoss = evalLoss(baseModel, finetuneRows, device)
         currentBase = base
 
     tunedModel = LlamaForCausalLM.from_pretrained(runDir).to(device)
@@ -156,6 +165,13 @@ for runDir in sorted(args.runs):  # sorted, so runs on the same base come togeth
     together["forgettingOnEvalRows"] = tunedEvalLoss - baseEvalLoss
     together["forgettingWithoutIntruders"] = lossWithPieceRemoved(tunedModel, allPieces, evalRows, device) - baseEvalLoss
 
+    # The other side of the trade-off: how much of the StarCoder learning goes with the intruders
+    together["baseFinetuneLoss"] = baseFinetuneLoss
+    together["finetuneLoss"] = evalLoss(tunedModel, finetuneRows, device)
+    together["finetuneLossWithoutIntruders"] = lossWithPieceRemoved(tunedModel, allPieces, finetuneRows, device)
+    together["learningLostShare"] = ((together["finetuneLossWithoutIntruders"] - together["finetuneLoss"])
+                                     / (baseFinetuneLoss - together["finetuneLoss"]))
+
     run = json.loads((resultsDir / f"{runName}.json").read_text())
     baseEval = json.loads((resultsDir / f"base_eval_{base}.json").read_text())["datasets"]
     results["runs"][runName] = {
@@ -170,6 +186,9 @@ for runDir in sorted(args.runs):  # sorted, so runs on the same base come togeth
           f"cross {together['crossPart']:+.4f}, own {together['ownPart']:+.4f}), exact {together['exactChangeOnRows']:+.4f}")
     print(f"  forgetting on {args.eval_rows} eval rows: {together['forgettingOnEvalRows']:+.4f} -> "
           f"{together['forgettingWithoutIntruders']:+.4f} without intruders")
+    print(f"  StarCoder loss on {len(finetuneRows)} rows: base {baseFinetuneLoss:.4f}, tuned {together['finetuneLoss']:.4f} "
+          f"(run JSON {run['eval']['starcoder_val']['loss']:.4f}), without intruders {together['finetuneLossWithoutIntruders']:.4f} "
+          f"-> {100 * together['learningLostShare']:.1f}% of the learning lost")
     del tunedModel
 
 results["settings"]["minutes"] = (time.time() - startTime) / 60
