@@ -6,8 +6,15 @@ loss on held-out DCLM by ~0.3 and on StarCoder by ~0.4, too fast and too broad t
 To locate it: start from the base weights, copy in one group's weights from the fine-tuned model (embeddings,
 output layer, norms, or attention/MLP matrices), and measure how much of the full drop that group alone recovers.
 
+The same copy test on StarCoder-trained runs says where full fine-tuning's code learning sits, e.g. whether it
+learns mostly through the output layer, which LoRA (attention/MLP only) cannot change. Groups can interact, so
+each group is also left out (everything else copied): "all but the output layer and embeddings" is the part of
+full fine-tuning's update that LoRA's parameters could hold.
+
 Usage (cluster, CPU partition; forward passes only):
     python -u -m scripts.localizeRepair --runs checkpoints/finetuned/*_constant_dclm_* --out results/localizeRepair.json
+    python -u -m scripts.localizeRepair --runs checkpoints/finetuned/{sam,adamw}_full_lr{1e-5,2e-5,5e-5,1e-4,3e-4} \
+        --rows 128 --out results/localizeLearning.json
 """
 
 import argparse
@@ -48,9 +55,9 @@ def lossesByFile(model, evalRows, device): # {eval file stem: mean loss on its r
 
 
 @torch.no_grad()
-def lossesWithGroupCopied(baseModel, tunedWeights, group, evalRows, device): # losses of the base with one group's weights replaced; restores them
+def lossesWithGroupsCopied(baseModel, tunedWeights, groups, evalRows, device): # losses of the base with these groups' weights replaced; restores them
     parameters = dict(baseModel.named_parameters())
-    names = [name for name in parameters if groupOf(name) == group]
+    names = [name for name in parameters if groupOf(name) in groups]
     originalWeights = {name: parameters[name].clone() for name in names}
     for name in names:
         parameters[name].copy_(tunedWeights[name])
@@ -88,15 +95,24 @@ for runDir in sorted(args.runs):  # sorted, so runs on the same base come togeth
 
     # One group at a time: what fraction of the full drop does copying only that group recover?
     for group in PARAMETER_GROUPS:
-        losses = lossesWithGroupCopied(baseModel, tunedWeights, group, evalRows, device)
+        losses = lossesWithGroupsCopied(baseModel, tunedWeights, [group], evalRows, device)
         run["groups"][group] = {"relativeWeightChange": relativeChange(baseModel, tunedWeights, group),
                                 "change": {stem: losses[stem] - baseLosses[stem] for stem in evalRows}}
+    # Leave one group out (copy the rest): what is lost without it, interactions with other groups included
+    leaveOuts = {group: [group] for group in PARAMETER_GROUPS}
+    leaveOuts["embeddingsAndOutputLayer"] = ["embeddings", "outputLayer"]  # what LoRA on attention/MLP can't change
+    run["allBut"] = {}
+    for name, leftOut in leaveOuts.items():
+        losses = lossesWithGroupsCopied(baseModel, tunedWeights, [g for g in PARAMETER_GROUPS if g not in leftOut], evalRows, device)
+        run["allBut"][name] = {stem: losses[stem] - baseLosses[stem] for stem in evalRows}
     results["runs"][runName] = run
 
     print(f"run {runName}: full change " + ", ".join(f"{stem} {change:+.4f}" for stem, change in run["fullChange"].items()))
     for group, summary in run["groups"].items():
         print(f"  only {group:16s} (relative weight change {summary['relativeWeightChange']:.2e}): "
               + ", ".join(f"{stem} {change:+.4f}" for stem, change in summary["change"].items()))
+    for name, change in run["allBut"].items():
+        print(f"  all but {name:24s}: " + ", ".join(f"{stem} {value:+.4f}" for stem, value in change.items()))
 
 results["settings"]["minutes"] = (time.time() - startTime) / 60
 Path(args.out).write_text(json.dumps(results, indent=1))
