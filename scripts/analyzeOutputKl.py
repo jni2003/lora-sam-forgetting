@@ -14,6 +14,11 @@ Forgetting axes ("measures"), all reported:
   covers: all LoRA, full FT ≤ 1e-4); removes the checkpoint-offset recovery every run includes;
 - dclmKl: KL(π0‖π) on DCLM rows, how far the pretraining-data predictions moved either way; (a) only.
 The six DCLM-trained controls set each base's offset KL threshold (src/outputKlAnalysis.OFFSET_KL_MULTIPLE).
+That pre-registered rule takes the largest control KL, which is the lr 5e-4 DCLM run's (0.82 SAM / 0.97 AdamW,
+~3x the constant-lr runs): that run also learns DCLM, so its KL is more than offset repair, and with it every
+comparison falls in the "offset regime". --offset-controls constant uses only the constant-lr runs, the project's
+offset reference elsewhere (scripts/offsetVsForgetting.py). That variant was chosen after seeing the data, so it is
+exploratory; report it as such.
 
 Usage (laptop, after the CPU job):  python -m scripts.analyzeOutputKl --out results/outputKlAnalysis.json
 """
@@ -37,6 +42,8 @@ parser.add_argument("--kl", default="results/outputKl.json", help="output of scr
 parser.add_argument("--results-dir", default="results", help="holds <run>.json, base_eval_<base>.json, offsetVsForgetting.json")
 parser.add_argument("--kl-key", default="klBaseTuned", choices=["klBaseTuned", "klTunedBase"],
                     help="KL direction; klBaseTuned = KL(π0‖π), the pre-registered headline")
+parser.add_argument("--offset-controls", default="all", choices=["all", "constant"],
+                    help="controls that set the offset KL threshold: all six (pre-registered) or constant-lr only (exploratory)")
 parser.add_argument("--out", default="results/outputKlAnalysis.json")
 args = parser.parse_args()
 resultsDir = Path(args.results_dir)
@@ -135,7 +142,9 @@ addOffsetCorrected(averaged)
 fourSeedSds = [point["starcoderKlSeedSd"] for point in averaged.values() if point["numSeeds"] >= 4]
 assert fourSeedSds, "no setting with 4 seeds: the KL noise floor comes from full 3e-4 and LoRA r64 2e-3"
 klNoise = max(fourSeedSds)
-offsetKlThreshold = {base: OFFSET_KL_MULTIPLE * max(c["starcoderKl"] for c in controls if c["base"] == base) for base in BASES}
+thresholdControls = [c for c in controls if args.offset_controls == "all" or "constant" in c["name"]]
+offsetKlThreshold = {base: OFFSET_KL_MULTIPLE * max(c["starcoderKl"] for c in thresholdControls if c["base"] == base)
+                     for base in BASES}
 results = {"settings": vars(args), "klNoise": klNoise, "offsetKlThreshold": offsetKlThreshold,
            "controls": controls, "settingsAveraged": [{"base": b, "method": m, "lr": lr, **point} for (b, m, lr), point in averaged.items()],
            "a": {}, "b": {}, "c": {}}
