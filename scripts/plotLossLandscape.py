@@ -1,4 +1,4 @@
-# AI generated plot of loss landscape slices
+# AI generated script to plot loss landscape slices for intruders
 """Plot the 1D pretraining-loss slices from scripts/lossLandscape.py: SAM vs AdamW base, one row per LoRA setting.
 
 Left column: the curvature part of the slice along the run's intruder directions (solid) and along a random
