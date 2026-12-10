@@ -1,0 +1,86 @@
+{
+ "outputLayerLr": "2e-5",
+ "rows": [
+  {
+   "base": "sam",
+   "lr": "5e-4",
+   "fineTuneLoss": 2.2481191158294678,
+   "forgetting": -0.1431422233581543,
+   "plainLora": [
+    2.3423540592193604,
+    -0.1467912197113037
+   ],
+   "loraFrontierAtLoss": null,
+   "fullFrontierAtLoss": -0.1832348756127461,
+   "gapToFull": 0.0400926522545918,
+   "gapClosed": null
+  },
+  {
+   "base": "sam",
+   "lr": "1e-3",
+   "fineTuneLoss": 2.2022855281829834,
+   "forgetting": -0.07367539405822754,
+   "plainLora": [
+    2.2913239002227783,
+    -0.0778663158416748
+   ],
+   "loraFrontierAtLoss": null,
+   "fullFrontierAtLoss": -0.17931780157256155,
+   "gapToFull": 0.10564240751433401,
+   "gapClosed": null
+  },
+  {
+   "base": "sam",
+   "lr": "2e-3",
+   "fineTuneLoss": 2.178079605102539,
+   "forgetting": 0.0455012321472168,
+   "plainLora": [
+    2.262592315673828,
+    0.03887486457824707
+   ],
+   "loraFrontierAtLoss": null,
+   "fullFrontierAtLoss": -0.17724909175109976,
+   "gapToFull": 0.22275032389831656,
+   "gapClosed": null
+  },
+  {
+   "base": "adamw",
+   "lr": "5e-4",
+   "fineTuneLoss": 2.2328789234161377,
+   "forgetting": -0.10505485534667969,
+   "plainLora": null,
+   "loraFrontierAtLoss": null,
+   "fullFrontierAtLoss": -0.19729645440998217,
+   "gapToFull": 0.09224159906330248,
+   "gapClosed": null
+  },
+  {
+   "base": "adamw",
+   "lr": "1e-3",
+   "fineTuneLoss": 2.1994872093200684,
+   "forgetting": -0.008146524429321289,
+   "plainLora": [
+    2.2950243949890137,
+    -0.009175777435302734
+   ],
+   "loraFrontierAtLoss": null,
+   "fullFrontierAtLoss": -0.1909342300165613,
+   "gapToFull": 0.18278770558724,
+   "gapClosed": null
+  },
+  {
+   "base": "adamw",
+   "lr": "2e-3",
+   "fineTuneLoss": 2.1968603134155273,
+   "forgetting": 0.1726369857788086,
+   "plainLora": [
+    2.2884297370910645,
+    0.1743931770324707
+   ],
+   "loraFrontierAtLoss": null,
+   "fullFrontierAtLoss": -0.19043371958589683,
+   "gapToFull": 0.3630707053647054,
+   "gapClosed": null
+  }
+ ]
+}
