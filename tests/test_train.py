@@ -73,3 +73,21 @@ def test_lora_trains_adapters_and_leaves_base_weights_untouched():
     # ...and merging folds the learned update into them, so the merged model differs from the base.
     merged = model.merge_and_unload()
     assert not torch.equal(merged.model.layers[0].self_attn.q_proj.weight, before["model.layers.0.self_attn.q_proj.weight"])
+
+
+def test_lora_with_output_layer_trains_it_at_its_own_rate_and_keeps_it_after_merging():
+    # The output layer must train (and survive merge_and_unload), nothing else outside the adapters may, and it
+    # must follow outputLayerLr rather than the LoRA rate: at outputLayerLr 0 it stays put while the adapters train.
+    for outputLayerLr, shouldChange in [(1e-2, True), (0.0, False)]:
+        base = tiny_model()
+        before = copy.deepcopy(base.state_dict())
+        model = add_lora(base, rank=4, alpha=8, trainOutputLayer=True)
+        trainable = {n for n, p in model.named_parameters() if p.requires_grad}
+        assert all("lora_" in n or n.endswith("lm_head.weight") for n in trainable) and any("lm_head" in n for n in trainable)
+        train(model, pattern_rows(40), lr=1e-2, batchSize=2, microBatchSize=1, device="cpu", seed=0,
+              outputLayerLr=outputLayerLr)
+        merged = model.merge_and_unload()
+        assert torch.equal(merged.model.embed_tokens.weight, before["model.embed_tokens.weight"])
+        assert torch.equal(merged.model.norm.weight, before["model.norm.weight"])
+        assert not torch.equal(merged.model.layers[0].self_attn.q_proj.weight, before["model.layers.0.self_attn.q_proj.weight"])
+        assert torch.equal(merged.lm_head.weight, before["lm_head.weight"]) != shouldChange

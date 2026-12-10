@@ -38,6 +38,8 @@ parser.add_argument("--lr", type=float, required=True, help="peak learning rate"
 parser.add_argument("--constant-lr", action="store_true", help="no warmup or decay (annealing control)")
 parser.add_argument("--lora-rank", type=int, default=None, help="leave out for full fine-tuning")
 parser.add_argument("--lora-alpha", type=float, default=None, help="default: 2 x rank")
+parser.add_argument("--output-layer-lr", type=float, default=None,
+                    help="LoRA only: also train the full output layer at this peak learning rate")
 parser.add_argument("--batch-size", type=int, default=64, help="rows per optimizer step")
 parser.add_argument("--micro-batch-size", type=int, default=8, help="rows per forward pass (memory)")
 parser.add_argument("--seed", type=int, default=6198, help="data order; 6198 as in Watts et al.'s code")
@@ -51,16 +53,17 @@ device = "cuda" if torch.cuda.is_available() else "cpu"  # never "mps": it froze
 startTime = time.time()
 
 model = load_olmo_as_llama(args.model).to(device)
+assert args.output_layer_lr is None or args.lora_rank is not None, "--output-layer-lr needs --lora-rank (full FT already trains it)"
 if args.lora_rank is not None:
     torch.manual_seed(args.seed)  # seed the LoRA adapters' random init too (before 2026-11-16 only the data order was seeded)
     alpha = args.lora_alpha if args.lora_alpha is not None else 2 * args.lora_rank
-    model = add_lora(model, args.lora_rank, alpha)
+    model = add_lora(model, args.lora_rank, alpha, trainOutputLayer=args.output_layer_lr is not None)
 numTrainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
 print(f"{args.run_name}: {numTrainable:,} trainable parameters on {device}")
 
 trainRows = np.load(args.train_data)[: args.max_train_rows]
 trainLosses, learningRates = train(model, trainRows, args.lr, args.batch_size, args.micro_batch_size, device,
-                                   args.seed, isConstantLr=args.constant_lr)
+                                   args.seed, isConstantLr=args.constant_lr, outputLayerLr=args.output_layer_lr)
 trainSeconds = time.time() - startTime
 
 if args.lora_rank is not None:
@@ -85,7 +88,7 @@ results = {
     "totalSeconds": round(time.time() - startTime, 1),
     "peakGpuMemoryGB": round(torch.cuda.max_memory_allocated() / 1e9, 2) if device == "cuda" else None,
 }
-Path("results").mkdir(exist_ok=True)
+Path(f"results/{args.run_name}.json").parent.mkdir(parents=True, exist_ok=True)
 Path(f"results/{args.run_name}.json").write_text(json.dumps(results, indent=2))
 model.save_pretrained(f"checkpoints/finetuned/{args.run_name}")
 print(f"saved results/{args.run_name}.json and checkpoints/finetuned/{args.run_name}/")

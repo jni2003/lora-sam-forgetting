@@ -12,6 +12,8 @@ separates a cooldown effect (Hägele et al. 2024) from what the fine-tuning data
 Full fine-tuning updates every weight. LoRA (Hu et al. 2022) freezes the pretrained weights and
 learns a low-rank update for each weight matrix W: W + (alpha / rank) * B @ A, where A is
 (rank x in) and B is (out x rank). B starts at zero, so training starts from the exact base model.
+Optionally LoRA also trains the output layer (lm_head) in full, at its own learning rate: a test of
+whether LoRA's extra forgetting vs full fine-tuning comes from leaving the output layer frozen.
 """
 
 import math
@@ -26,10 +28,17 @@ from peft import LoraConfig, get_peft_model
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 
 
-def add_lora(model, rank, alpha):
-    """Freeze the model and attach LoRA adapters of the given rank to every block weight matrix."""
+def add_lora(model, rank, alpha, trainOutputLayer=False):
+    """Freeze the model and attach LoRA adapters of the given rank to every block weight matrix.
+
+    trainOutputLayer: also unfreeze the whole output layer (not low-rank). It stays a plain weight
+    rather than peft's modules_to_save copy, so merge_and_unload keeps its trained values as they are.
+    """
     config = LoraConfig(r=rank, lora_alpha=alpha, lora_dropout=0.0, target_modules=LORA_TARGETS)
-    return get_peft_model(model, config)
+    model = get_peft_model(model, config)
+    if trainOutputLayer:
+        model.get_output_embeddings().weight.requires_grad_(True)
+    return model
 
 
 def lr_multiplier(step, totalSteps, warmupFrac=0.1, finalFrac=0.1):
@@ -42,10 +51,11 @@ def lr_multiplier(step, totalSteps, warmupFrac=0.1, finalFrac=0.1):
     return finalFrac + (1 - finalFrac) * cosine
 
 
-def train(model, rows, lr, batchSize, microBatchSize, device, seed, isConstantLr=False, logEvery=10):
+def train(model, rows, lr, batchSize, microBatchSize, device, seed, isConstantLr=False, outputLayerLr=None, logEvery=10):
     """Train for one pass over `rows` (shuffled). Returns (per-step training losses, per-step learning rates).
 
     isConstantLr: keep the learning rate at `lr` for every step instead of warmup + cosine decay.
+    outputLayerLr: peak learning rate of a trainable output layer (LoRA + output layer); same schedule.
 
     A batch of 64 x 1024 tokens doesn't fit through the model at once (the output scores alone
     would be 64 x 1024 x 100,352 numbers), so each batch is split into micro-batches whose
@@ -60,7 +70,15 @@ def train(model, rows, lr, batchSize, microBatchSize, device, seed, isConstantLr
 
     # Only trainable weights go to the optimizer (with LoRA: just the adapters).
     params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(params, lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0)
+    paramGroups = [{"params": params, "lr": lr}]
+    if outputLayerLr is not None:
+        # The output layer gets its own learning rate: LoRA's peak rates (1e-3 and up) would be far
+        # more aggressive per weight than any full fine-tuning run's on this full matrix.
+        outputWeight = model.get_output_embeddings().weight
+        assert outputWeight.requires_grad, "outputLayerLr given but the output layer is frozen"
+        paramGroups = [{"params": [p for p in params if p is not outputWeight], "lr": lr},
+                       {"params": [outputWeight], "lr": outputLayerLr}]
+    optimizer = torch.optim.AdamW(paramGroups, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.0)
     # No warmup in the constant case either: warming up from a lower rate would itself be a brief
     # anneal, and the control must not anneal at all. Pretraining's cosine ended at 3e-5 (config.yaml),
     # so a constant 3e-5 continues exactly where pretraining stopped.
@@ -85,7 +103,7 @@ def train(model, rows, lr, batchSize, microBatchSize, device, seed, isConstantLr
             (loss / accumSteps).backward()  # divide so the summed gradients equal the batch average
             stepLoss += loss.item() / accumSteps
         torch.nn.utils.clip_grad_norm_(params, 1.0)
-        stepLr = scheduler.get_last_lr()[0]  # the learning rate this step uses
+        stepLr = scheduler.get_last_lr()[0]  # the learning rate this step uses (the LoRA/main group's)
         optimizer.step()
         scheduler.step()
         optimizer.zero_grad()
