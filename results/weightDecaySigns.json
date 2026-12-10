@@ -1,0 +1,509 @@
+{
+ "modelSize": "60m",
+ "data": "data/dclm_heldout.npy",
+ "rows": 1024,
+ "gradientSigns": {
+  "sam": {
+   "embeddings": {
+    "counted": 21684735,
+    "leftOut": 29695489,
+    "oppositeFraction": 0.5016173819970592,
+    "splitHalfAgreement": 0.5123137915630827,
+    "oppositeFractionCoherent": 0.5024577761497383
+   },
+   "q": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5016536712646484,
+    "splitHalfAgreement": 0.8539905548095703,
+    "oppositeFractionCoherent": 0.5015958028932164
+   },
+   "attention/MLP": {
+    "counted": 33554431,
+    "leftOut": 1,
+    "oppositeFraction": 0.49991993605851937,
+    "splitHalfAgreement": 0.8878834545612335,
+    "oppositeFractionCoherent": 0.4998322224525194
+   },
+   "k": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5046834945678711,
+    "splitHalfAgreement": 0.8469796180725098,
+    "oppositeFractionCoherent": 0.5048391409968782
+   },
+   "v": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5022921562194824,
+    "splitHalfAgreement": 0.9106097221374512,
+    "oppositeFractionCoherent": 0.5023823275751471
+   },
+   "o": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5022525787353516,
+    "splitHalfAgreement": 0.9020276069641113,
+    "oppositeFractionCoherent": 0.5025133623973074
+   },
+   "gate": {
+    "counted": 8388608,
+    "leftOut": 0,
+    "oppositeFraction": 0.4986572265625,
+    "splitHalfAgreement": 0.8727666139602661,
+    "oppositeFractionCoherent": 0.49848175808193546
+   },
+   "up": {
+    "counted": 8388607,
+    "leftOut": 1,
+    "oppositeFraction": 0.4990556835002522,
+    "splitHalfAgreement": 0.8835604190826416,
+    "oppositeFractionCoherent": 0.4989215906113487
+   },
+   "down": {
+    "counted": 8388608,
+    "leftOut": 0,
+    "oppositeFraction": 0.49924635887145996,
+    "splitHalfAgreement": 0.9168049097061157,
+    "oppositeFractionCoherent": 0.49913564626029017
+   },
+   "norms": {
+    "counted": 8704,
+    "leftOut": 0,
+    "oppositeFraction": 0.48299632352941174,
+    "splitHalfAgreement": 0.9363511029411765,
+    "oppositeFractionCoherent": 0.47889570552147237
+   },
+   "output layer": {
+    "counted": 51380224,
+    "leftOut": 0,
+    "oppositeFraction": 0.47918827679692483,
+    "splitHalfAgreement": 0.6051610245996591,
+    "oppositeFractionCoherent": 0.4473008324717064
+   }
+  },
+  "adamw": {
+   "embeddings": {
+    "counted": 21684736,
+    "leftOut": 29695488,
+    "oppositeFraction": 0.5007529259290959,
+    "splitHalfAgreement": 0.5124086356691527,
+    "oppositeFractionCoherent": 0.501433930916416
+   },
+   "q": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.49962568283081055,
+    "splitHalfAgreement": 0.8624987602233887,
+    "oppositeFractionCoherent": 0.49970118161799787
+   },
+   "attention/MLP": {
+    "counted": 33554432,
+    "leftOut": 0,
+    "oppositeFraction": 0.499483585357666,
+    "splitHalfAgreement": 0.8951265215873718,
+    "oppositeFractionCoherent": 0.49944412374945324
+   },
+   "k": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5004868507385254,
+    "splitHalfAgreement": 0.8586740493774414,
+    "oppositeFractionCoherent": 0.5005647584089029
+   },
+   "v": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5015249252319336,
+    "splitHalfAgreement": 0.9130043983459473,
+    "oppositeFractionCoherent": 0.5015487993214635
+   },
+   "o": {
+    "counted": 2097152,
+    "leftOut": 0,
+    "oppositeFraction": 0.5016965866088867,
+    "splitHalfAgreement": 0.9045343399047852,
+    "oppositeFractionCoherent": 0.5018861896964911
+   },
+   "gate": {
+    "counted": 8388608,
+    "leftOut": 0,
+    "oppositeFraction": 0.49842989444732666,
+    "splitHalfAgreement": 0.8815845251083374,
+    "oppositeFractionCoherent": 0.4982766680364617
+   },
+   "up": {
+    "counted": 8388608,
+    "leftOut": 0,
+    "oppositeFraction": 0.49915122985839844,
+    "splitHalfAgreement": 0.8912228345870972,
+    "oppositeFractionCoherent": 0.4990959881724729
+   },
+   "down": {
+    "counted": 8388608,
+    "leftOut": 0,
+    "oppositeFraction": 0.4995197057723999,
+    "splitHalfAgreement": 0.9230208396911621,
+    "oppositeFractionCoherent": 0.49945588580963624
+   },
+   "norms": {
+    "counted": 8704,
+    "leftOut": 0,
+    "oppositeFraction": 0.4787454044117647,
+    "splitHalfAgreement": 0.9465762867647058,
+    "oppositeFractionCoherent": 0.4791843670348343
+   },
+   "output layer": {
+    "counted": 51380224,
+    "leftOut": 0,
+    "oppositeFraction": 0.48019000462123324,
+    "splitHalfAgreement": 0.6188664339026626,
+    "oppositeFractionCoherent": 0.4614183456458332
+   }
+  }
+ },
+ "updateSigns": {
+  "sam_constant_dclm_lr3e-5": {
+   "embeddings": {
+    "counted": 32168395,
+    "leftOut": 19211829,
+    "sameSignFraction": 0.5014978832484492
+   },
+   "q": {
+    "counted": 2097141,
+    "leftOut": 11,
+    "sameSignFraction": 0.5100386669279748
+   },
+   "attention/MLP": {
+    "counted": 33554363,
+    "leftOut": 69,
+    "sameSignFraction": 0.5029521496206022
+   },
+   "k": {
+    "counted": 2097145,
+    "leftOut": 7,
+    "sameSignFraction": 0.5104539743317701
+   },
+   "v": {
+    "counted": 2097149,
+    "leftOut": 3,
+    "sameSignFraction": 0.5011284367491294
+   },
+   "o": {
+    "counted": 2097151,
+    "leftOut": 1,
+    "sameSignFraction": 0.5008690361352139
+   },
+   "gate": {
+    "counted": 8388586,
+    "leftOut": 22,
+    "sameSignFraction": 0.502999552010315
+   },
+   "up": {
+    "counted": 8388598,
+    "leftOut": 10,
+    "sameSignFraction": 0.5017061253859108
+   },
+   "down": {
+    "counted": 8388593,
+    "leftOut": 15,
+    "sameSignFraction": 0.5014804032094536
+   },
+   "norms": {
+    "counted": 8704,
+    "leftOut": 0,
+    "sameSignFraction": 0.6897977941176471
+   },
+   "output layer": {
+    "counted": 51380163,
+    "leftOut": 61,
+    "sameSignFraction": 0.45580713708518206
+   }
+  },
+  "sam_constant_dclm_lr3e-6": {
+   "embeddings": {
+    "counted": 32167969,
+    "leftOut": 19212255,
+    "sameSignFraction": 0.5013880733346889
+   },
+   "q": {
+    "counted": 2097110,
+    "leftOut": 42,
+    "sameSignFraction": 0.504819012831945
+   },
+   "attention/MLP": {
+    "counted": 33554164,
+    "leftOut": 268,
+    "sameSignFraction": 0.5015965827668959
+   },
+   "k": {
+    "counted": 2097111,
+    "leftOut": 41,
+    "sameSignFraction": 0.505836362500602
+   },
+   "v": {
+    "counted": 2097136,
+    "leftOut": 16,
+    "sameSignFraction": 0.5007219369654615
+   },
+   "o": {
+    "counted": 2097136,
+    "leftOut": 16,
+    "sameSignFraction": 0.5008988449008552
+   },
+   "gate": {
+    "counted": 8388544,
+    "leftOut": 64,
+    "sameSignFraction": 0.501694215348933
+   },
+   "up": {
+    "counted": 8388559,
+    "leftOut": 49,
+    "sameSignFraction": 0.5011680790467111
+   },
+   "down": {
+    "counted": 8388568,
+    "leftOut": 40,
+    "sameSignFraction": 0.500455024027939
+   },
+   "norms": {
+    "counted": 8701,
+    "leftOut": 3,
+    "sameSignFraction": 0.5814274221353868
+   },
+   "output layer": {
+    "counted": 51379612,
+    "leftOut": 612,
+    "sameSignFraction": 0.46537753146131194
+   }
+  },
+  "sam_full_lr1e-5": {
+   "embeddings": {
+    "counted": 24340875,
+    "leftOut": 27039349,
+    "sameSignFraction": 0.5014944203936793
+   },
+   "q": {
+    "counted": 2097134,
+    "leftOut": 18,
+    "sameSignFraction": 0.49837444817546234
+   },
+   "attention/MLP": {
+    "counted": 33554325,
+    "leftOut": 107,
+    "sameSignFraction": 0.4991138698215506
+   },
+   "k": {
+    "counted": 2097142,
+    "leftOut": 10,
+    "sameSignFraction": 0.49857997217165073
+   },
+   "v": {
+    "counted": 2097146,
+    "leftOut": 6,
+    "sameSignFraction": 0.49956321591343666
+   },
+   "o": {
+    "counted": 2097143,
+    "leftOut": 9,
+    "sameSignFraction": 0.4986665191644061
+   },
+   "gate": {
+    "counted": 8388592,
+    "leftOut": 16,
+    "sameSignFraction": 0.49927282194675815
+   },
+   "up": {
+    "counted": 8388583,
+    "leftOut": 25,
+    "sameSignFraction": 0.4991571282062775
+   },
+   "down": {
+    "counted": 8388585,
+    "leftOut": 23,
+    "sameSignFraction": 0.49922948864439
+   },
+   "norms": {
+    "counted": 8704,
+    "leftOut": 0,
+    "sameSignFraction": 0.5551470588235294
+   },
+   "output layer": {
+    "counted": 51380139,
+    "leftOut": 85,
+    "sameSignFraction": 0.4881201275068563
+   }
+  },
+  "adamw_constant_dclm_lr3e-5": {
+   "embeddings": {
+    "counted": 32168398,
+    "leftOut": 19211826,
+    "sameSignFraction": 0.5017545480505433
+   },
+   "q": {
+    "counted": 2097138,
+    "leftOut": 14,
+    "sameSignFraction": 0.5105982534291973
+   },
+   "attention/MLP": {
+    "counted": 33554364,
+    "leftOut": 68,
+    "sameSignFraction": 0.5033546456133098
+   },
+   "k": {
+    "counted": 2097144,
+    "leftOut": 8,
+    "sameSignFraction": 0.5107937270878872
+   },
+   "v": {
+    "counted": 2097150,
+    "leftOut": 2,
+    "sameSignFraction": 0.5001726152158882
+   },
+   "o": {
+    "counted": 2097151,
+    "leftOut": 1,
+    "sameSignFraction": 0.4990680213298899
+   },
+   "gate": {
+    "counted": 8388589,
+    "leftOut": 19,
+    "sameSignFraction": 0.5035101850859542
+   },
+   "up": {
+    "counted": 8388595,
+    "leftOut": 13,
+    "sameSignFraction": 0.502550427097744
+   },
+   "down": {
+    "counted": 8388597,
+    "leftOut": 11,
+    "sameSignFraction": 0.5021998315093692
+   },
+   "norms": {
+    "counted": 8702,
+    "leftOut": 2,
+    "sameSignFraction": 0.6946678924385199
+   },
+   "output layer": {
+    "counted": 51380166,
+    "leftOut": 58,
+    "sameSignFraction": 0.45247545521748606
+   }
+  },
+  "adamw_constant_dclm_lr3e-6": {
+   "embeddings": {
+    "counted": 32168015,
+    "leftOut": 19212209,
+    "sameSignFraction": 0.501640496002007
+   },
+   "q": {
+    "counted": 2097107,
+    "leftOut": 45,
+    "sameSignFraction": 0.5022180556356924
+   },
+   "attention/MLP": {
+    "counted": 33554122,
+    "leftOut": 310,
+    "sameSignFraction": 0.500983277106759
+   },
+   "k": {
+    "counted": 2097107,
+    "leftOut": 45,
+    "sameSignFraction": 0.503032510978219
+   },
+   "v": {
+    "counted": 2097141,
+    "leftOut": 11,
+    "sameSignFraction": 0.4995372271106235
+   },
+   "o": {
+    "counted": 2097141,
+    "leftOut": 11,
+    "sameSignFraction": 0.49909042834983436
+   },
+   "gate": {
+    "counted": 8388525,
+    "leftOut": 83,
+    "sameSignFraction": 0.5016804503771521
+   },
+   "up": {
+    "counted": 8388547,
+    "leftOut": 61,
+    "sameSignFraction": 0.5007978139718356
+   },
+   "down": {
+    "counted": 8388554,
+    "leftOut": 54,
+    "sameSignFraction": 0.5004853041418104
+   },
+   "norms": {
+    "counted": 8704,
+    "leftOut": 0,
+    "sameSignFraction": 0.5751378676470589
+   },
+   "output layer": {
+    "counted": 51379626,
+    "leftOut": 598,
+    "sameSignFraction": 0.46418825625550486
+   }
+  },
+  "adamw_full_lr1e-5": {
+   "embeddings": {
+    "counted": 24340901,
+    "leftOut": 27039323,
+    "sameSignFraction": 0.5005415370614259
+   },
+   "q": {
+    "counted": 2097133,
+    "leftOut": 19,
+    "sameSignFraction": 0.4996168578721521
+   },
+   "attention/MLP": {
+    "counted": 33554331,
+    "leftOut": 101,
+    "sameSignFraction": 0.49905614270777743
+   },
+   "k": {
+    "counted": 2097137,
+    "leftOut": 15,
+    "sameSignFraction": 0.5003297352533478
+   },
+   "v": {
+    "counted": 2097148,
+    "leftOut": 4,
+    "sameSignFraction": 0.49801063158155745
+   },
+   "o": {
+    "counted": 2097149,
+    "leftOut": 3,
+    "sameSignFraction": 0.49729609102643635
+   },
+   "gate": {
+    "counted": 8388587,
+    "leftOut": 21,
+    "sameSignFraction": 0.4993861302266997
+   },
+   "up": {
+    "counted": 8388585,
+    "leftOut": 23,
+    "sameSignFraction": 0.49904805160822713
+   },
+   "down": {
+    "counted": 8388592,
+    "leftOut": 16,
+    "sameSignFraction": 0.4989770631352675
+   },
+   "norms": {
+    "counted": 8703,
+    "leftOut": 1,
+    "sameSignFraction": 0.5550959439273814
+   },
+   "output layer": {
+    "counted": 51380156,
+    "leftOut": 68,
+    "sameSignFraction": 0.47321687773777876
+   }
+  }
+ }
+}
