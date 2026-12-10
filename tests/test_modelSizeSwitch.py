@@ -1,12 +1,14 @@
 # AI generated test for the 150m/60m opts
-"""Checks the commands that scripts/slurm/finetune.sbatch and eval_base.sbatch build, without Slurm or a GPU.
+"""Checks the commands that the Slurm job files in scripts/slurm/ build, without Slurm or a GPU.
 
 Each job is run with bash in a temporary folder whose scripts/slurm/run_in_env.sh is a stand-in that only
 records the command it was given (and nvidia-smi is a no-op). Two things are pinned:
 - with MODEL_SIZE unset, the commands are exactly the ones every 60M result was produced with, so the
   60M runs stay reproducible;
 - with MODEL_SIZE=150m, the jobs load checkpoints/olmo-150m-<base> and write under results/150m/, where
-  the 60M analyses (which read results/*.json, not subfolders) can't pick the runs up.
+  the 60M analyses (which read results/*.json, not subfolders) can't pick the runs up;
+- finetuneMusicPile.sbatch without a seed field builds the commands every MusicPile result was produced with,
+  and a seed field adds --seed and a _seed<N> run name.
 """
 
 import os
@@ -82,3 +84,26 @@ def test_annealing_control_150m_uses_150m_base_and_subfolder(tmp_path):
         annealingControlCommand(f"olmo-150m-{base}", f"150m/{base}_constant_dclm_lr{lr}")
         for base in ["sam", "adamw"] for lr in ["3e-5", "3e-6"]]
     assert (tmp_path / "results" / "150m").is_dir()
+
+
+MUSICPILE_DATA = "--train-data data/musicpile_train.npy --eval-data data/dclm_heldout.npy data/musicpile_val.npy"
+
+
+def test_musicpile_commands_without_a_seed_are_unchanged(tmp_path):
+    (tmp_path / "results" / "musicpile").mkdir(parents=True)
+    for base in ["sam", "adamw"]:  # base evals present, so the job skips them as it did for every run after the first
+        (tmp_path / "results" / "musicpile" / f"base_eval_{base}.json").write_text("{}")
+    assert recordedCommands(tmp_path, "finetuneMusicPile.sbatch", ["sam,3e-4", "adamw,1e-3,64", "sam,2e-4,full"]) == [
+        f"python -m scripts.train --model checkpoints/olmo-60m-sam --lr 3e-4 --run-name musicpile/sam_full_lr3e-4 {MUSICPILE_DATA}",
+        f"python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 1e-3 --lora-rank 64 --run-name musicpile/adamw_lora64_lr1e-3 {MUSICPILE_DATA}",
+        f"python -m scripts.train --model checkpoints/olmo-60m-sam --lr 2e-4 --run-name musicpile/sam_full_lr2e-4 {MUSICPILE_DATA}"]
+
+
+def test_musicpile_seed_field_sets_the_seed_and_the_run_name(tmp_path):
+    (tmp_path / "results" / "musicpile").mkdir(parents=True)
+    for base in ["sam", "adamw"]:
+        (tmp_path / "results" / "musicpile" / f"base_eval_{base}.json").write_text("{}")
+    assert recordedCommands(tmp_path, "finetuneMusicPile.sbatch", ["adamw,4e-4,full,1", "sam,1e-3,64,2"]) == [
+        f"python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 4e-4 --seed 1 --run-name musicpile/adamw_full_lr4e-4_seed1 {MUSICPILE_DATA}",
+        f"python -m scripts.train --model checkpoints/olmo-60m-sam --lr 1e-3 --lora-rank 64 --seed 2 --run-name musicpile/sam_lora64_lr1e-3_seed2 {MUSICPILE_DATA}"]
+

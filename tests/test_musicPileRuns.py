@@ -39,14 +39,21 @@ def test_forgetting_uses_each_runs_own_base_and_diverged_runs_are_set_aside(resu
     assert [(run["base"], run["lr"]) for run in diverged] == [("adamw", 8e-4)]
 
 
-def test_runs_trained_on_other_data_are_ignored_and_duplicate_settings_raise(resultDirs):
+def test_runs_trained_on_other_data_are_ignored(resultDirs):
     musicPileDir, dclmBaseDir = resultDirs
     writeJson(musicPileDir / "sam_full_lr5e-5.json", fakeRun("sam", 5e-5, None, 1.9, 3.75, trainData="data/starcoder_train.npy"))
     assert loadStableRuns(musicPileDir, dclmBaseDir) == ([], [])
-    writeJson(musicPileDir / "a.json", fakeRun("sam", 5e-5, None, 1.9, 3.75))
-    writeJson(musicPileDir / "b.json", fakeRun("sam", 5e-5, None, 1.8, 3.76))  # e.g. a seed rerun
-    with pytest.raises(AssertionError, match="average seeds"):
-        loadStableRuns(musicPileDir, dclmBaseDir)
+
+
+def test_seed_reruns_are_averaged_into_one_point_and_diverged_seeds_are_left_out(resultDirs):
+    musicPileDir, dclmBaseDir = resultDirs
+    writeJson(musicPileDir / "sam_full_lr3e-4.json", fakeRun("sam", 3e-4, None, 1.9, 3.75))
+    writeJson(musicPileDir / "sam_full_lr3e-4_seed1.json", fakeRun("sam", 3e-4, None, 1.8, 3.85))
+    writeJson(musicPileDir / "sam_full_lr3e-4_seed2.json", fakeRun("sam", 3e-4, None, 2.7, 6.0))  # above SAM base 2.5
+    runs, diverged = loadStableRuns(musicPileDir, dclmBaseDir)
+    assert runs == [{"base": "sam", "method": "full", "lr": 3e-4,
+                     "fineTuneLoss": pytest.approx(1.85), "forgetting": pytest.approx(0.10)}]  # (0.05 + 0.15) / 2
+    assert [(run["base"], run["lr"], run["fineTuneLoss"]) for run in diverged] == [("sam", 3e-4, 2.7)]
 
 
 def rowsWithDifferences(differences): # matched rows where A forgets 0.1 and B forgets 0.1 + difference

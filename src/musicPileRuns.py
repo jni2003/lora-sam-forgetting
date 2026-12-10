@@ -17,14 +17,15 @@ MATCHED_GAP_THRESHOLD = 0.05  # nats; the SAM-advantage threshold of the StarCod
 
 
 def loadStableRuns(musicPileDir, dclmBaseDir): # (runs, divergedRuns): lists of {base, method, lr, fineTuneLoss, forgetting}
-    """A run is stable only if its MusicPile val loss ends below its base's (the StarCoder rule). Raises if two
-    runs share a (base, method, lr): seed reruns would need averaging, which these runs don't have."""
+    """A run is stable only if its MusicPile val loss ends below its base's (the StarCoder rule). Seed reruns of
+    one (base, method, lr) are averaged into one point, as scripts/matchedLoss.py does for StarCoder; each seed is
+    checked for stability on its own, and diverged seeds are listed individually."""
     musicPileDir, dclmBaseDir = Path(musicPileDir), Path(dclmBaseDir)
     baseMusicPile = {base: json.loads((musicPileDir / f"base_eval_{base}.json").read_text())["datasets"]["musicpile_val"]["loss"]
                      for base in ["sam", "adamw"]}
     baseDclm = {base: json.loads((dclmBaseDir / f"base_eval_{base}.json").read_text())["datasets"]["dclm_heldout"]["loss"]
                 for base in ["sam", "adamw"]}
-    runs, divergedRuns, seen = [], [], set()
+    stableSeeds, divergedRuns = {}, []  # stableSeeds: (base, method, lr) -> [(fineTuneLoss, forgetting)] over seeds
     for path in sorted(musicPileDir.glob("*.json")):
         run = json.loads(path.read_text())
         if "trainLosses" not in run or "musicpile" not in run["args"]["train_data"]:
@@ -34,11 +35,17 @@ def loadStableRuns(musicPileDir, dclmBaseDir): # (runs, divergedRuns): lists of 
         point = {"base": base, "method": "full" if rank is None else f"LoRA r{rank}", "lr": run["args"]["lr"],
                  "fineTuneLoss": run["eval"]["musicpile_val"]["loss"],
                  "forgetting": run["eval"]["dclm_heldout"]["loss"] - baseDclm[base]}
-        key = (point["base"], point["method"], point["lr"])
-        assert key not in seen, f"two runs for {key} ({path.name}); average seeds before comparing"
-        seen.add(key)
-        isStable = point["fineTuneLoss"] < baseMusicPile[base]
-        (runs if isStable else divergedRuns).append(point)
+        if point["fineTuneLoss"] >= baseMusicPile[base]:
+            divergedRuns.append(point)
+            continue
+        stableSeeds.setdefault((point["base"], point["method"], point["lr"]), []).append(
+            (point["fineTuneLoss"], point["forgetting"]))
+
+    # One point per setting: the mean over its stable seeds (a single seed passes through unchanged)
+    runs = [{"base": base, "method": method, "lr": lr,
+             "fineTuneLoss": sum(seed[0] for seed in seeds) / len(seeds),
+             "forgetting": sum(seed[1] for seed in seeds) / len(seeds)}
+            for (base, method, lr), seeds in stableSeeds.items()]
     return runs, divergedRuns
 
 
