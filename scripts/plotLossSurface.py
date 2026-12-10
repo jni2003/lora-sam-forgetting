@@ -57,8 +57,12 @@ def rowLimits(surfaces): # (half-width of the x/y axes, lowest height, highest h
     return extent, heightLow, heightHigh
 
 
-def panelTitle(base, setting, run): # e.g. "SAM base · LoRA r8, lr 5e-3: 181 intruders"
-    return f"{BASE_LABELS[base]} base · {SETTING_LABELS.get(setting, setting)}: {run['numIntruders']} intruders"
+def panelTitle(base, setting, run, Z): # e.g. "SAM base · LoRA r8, lr 5e-3: 181 intruders, 0.112 nats at the dot"
+    # The dot's height (the intruder part's own curvature cost) is printed because on a shared scale a
+    # flat panel shows almost no contours, which would otherwise read as missing data
+    dotHeight = Z[list(run["fractions"]).index(1.0), Z.shape[1] // 2]
+    return (f"{BASE_LABELS[base]} base · {SETTING_LABELS.get(setting, setting)}:\n"
+            f"{run['numIntruders']} intruders, {dotHeight:.3f} nats at the dot")
 
 
 def drawSurfacePanel(axis, X, Y, Z, run, limits): # 3D surface with the intruder axis and the fine-tuned model's point
@@ -103,7 +107,7 @@ for rowIndex, (setting, runs, surfaces) in enumerate(zip(args.settings, rowRuns,
     for columnIndex, (base, (X, Y, Z)) in enumerate(surfaces.items()):
         axis = figure.add_subplot(len(args.settings), 2, 2 * rowIndex + columnIndex + 1, projection="3d")
         drawSurfacePanel(axis, X, Y, Z, runs[base], limits)
-        axis.set_title(panelTitle(base, setting, runs[base]), fontsize=11)
+        axis.set_title(panelTitle(base, setting, runs[base], Z), fontsize=11)
 figure.suptitle(TITLE, fontsize=11)
 figure.tight_layout()
 figure.savefig(args.out, dpi=200, bbox_inches="tight", pad_inches=0.35)  # padding: tight bounds miss 3D axis labels
@@ -116,7 +120,7 @@ for rowIndex, (setting, runs, surfaces) in enumerate(zip(args.settings, rowRuns,
     levels = np.linspace(heightLow, heightHigh, NUM_CONTOUR_LEVELS + 1)
     for columnIndex, (base, (X, Y, Z)) in enumerate(surfaces.items()):
         filled = drawContourPanel(axes[rowIndex, columnIndex], X, Y, Z, runs[base], levels, extent)
-        axes[rowIndex, columnIndex].set_title(panelTitle(base, setting, runs[base]), fontsize=11)
+        axes[rowIndex, columnIndex].set_title(panelTitle(base, setting, runs[base], Z), fontsize=11)
     figure.colorbar(filled, ax=axes[rowIndex, :], label="curvature part (nats)", shrink=0.9, format="%.3f")
 figure.suptitle(TITLE, fontsize=11)
 figure.savefig(args.out_contour, dpi=200, bbox_inches="tight")
