@@ -29,7 +29,6 @@ Plot:  python -m scripts.plotLossLandscape
 
 import argparse
 import json
-import math
 import time
 from pathlib import Path
 
@@ -39,12 +38,11 @@ from transformers import LlamaForCausalLM
 
 from src.convert import load_olmo_as_llama
 from src.curvature import lossChange, makeChunkedLanguageModelLosses, meanOverChunks
-from src.intruders import topSingularTriplets
+from src.lossDirections import directionNorm, intruderDirection, matchedRandomDirection, updateDirection
 
 SYMMETRIC_FRACTIONS = np.linspace(-1.5, 1.5, 25)  # multiples of ‖D‖; step 0.125, so 0 and 1 are on the grid
 UPDATE_FRACTIONS = np.linspace(-0.5, 1.5, 17)  # multiples of ‖Δ‖; 1 is the fine-tuned model
 FIT_HALF_WIDTH = 0.5  # quadratic fit for κ uses |t| ≤ this many ‖D‖: near the base, where Eq. 3's Taylor terms hold
-NORM_TOLERANCE = 1e-4  # relative mismatch allowed between a rebuilt intruder piece and shrinkIntruders.json
 ENDPOINT_TOLERANCE = 1e-4  # nats allowed between the slice at t = ‖Δ‖ and the fine-tuned model (float32 rounding)
 
 parser = argparse.ArgumentParser()
@@ -57,49 +55,6 @@ parser.add_argument("--rows-per-chunk", type=int, default=1, help="rows per forw
 parser.add_argument("--seed", type=int, default=0, help="seed for the random baseline direction")
 parser.add_argument("--out", default="results/lossLandscape.json")
 args = parser.parse_args()
-
-
-def updateDirection(baseModel, tunedModel): # {name: ΔW} for every weight fine-tuning changed (LoRA: attention/MLP only)
-    tunedParameters = dict(tunedModel.named_parameters())
-    update = {}
-    for name, baseWeight in baseModel.named_parameters():
-        change = tunedParameters[name].detach() - baseWeight.detach()
-        if change.abs().max() > 0:
-            update[name] = change
-    return update
-
-
-def intruderDirection(baseModel, update, savedIntruders, k): # D = Σ u (uᵀΔW) over the saved intruders, with each piece's norm checked
-    parameters = dict(baseModel.named_parameters())
-    direction = {}
-    for intruder in savedIntruders:
-        name = intruder["matrix"]
-        # Same computation as shrinkIntruders.intruderPieces, so the index points at the same singular vector
-        tunedWeight = parameters[name].detach() + update[name]
-        u = topSingularTriplets(tunedWeight, k)[0][:, intruder["index"]]
-        piece = torch.outer(u, u @ update[name].double())
-        if abs(piece.norm().item() / intruder["updateNorm"] - 1) > NORM_TOLERANCE:
-            raise RuntimeError(f"{name} index {intruder['index']}: rebuilt piece norm {piece.norm().item():.6f} vs saved "
-                               f"{intruder['updateNorm']:.6f}. The checkpoint or k differs from the shrinkIntruders run.")
-        # Pieces in one matrix come from orthonormal u's, so adding them gives the update projected onto all of them
-        direction[name] = direction.get(name, 0) + piece
-    return {name: piece.float() for name, piece in direction.items()}
-
-
-def matchedRandomDirection(baseModel, savedIntruders, generator): # random unit u vᵀ per intruder, in its matrix, scaled to its updateNorm
-    parameters = dict(baseModel.named_parameters())
-    direction = {}
-    for intruder in savedIntruders:
-        numRows, numCols = parameters[intruder["matrix"]].shape
-        u = torch.randn(numRows, generator=generator, dtype=torch.float64)
-        v = torch.randn(numCols, generator=generator, dtype=torch.float64)
-        piece = intruder["updateNorm"] * torch.outer(u / u.norm(), v / v.norm())
-        direction[intruder["matrix"]] = direction.get(intruder["matrix"], 0) + piece
-    return {name: piece.float() for name, piece in direction.items()}
-
-
-def directionNorm(direction): # ‖d‖ over all of the direction's parameters
-    return math.sqrt(sum((part.double() ** 2).sum().item() for part in direction.values()))
 
 
 def lossSlice(model, lossChunks, direction, fractions): # [L(θ + f·d) − L(θ)] for each f, measured on the rows; weights restored
