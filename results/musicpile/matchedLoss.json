@@ -10,6 +10,20 @@
   {
    "base": "adamw",
    "method": "full",
+   "lr": 0.0003,
+   "fineTuneLoss": 2.968139171600342,
+   "forgetting": -0.039650678634643555
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0004,
+   "fineTuneLoss": 3.000943899154663,
+   "forgetting": 0.05585980415344238
+  },
+  {
+   "base": "adamw",
+   "method": "full",
    "lr": 5e-05,
    "fineTuneLoss": 3.0279383659362793,
    "forgetting": -0.2532083988189697
@@ -41,6 +55,20 @@
    "lr": 0.0002,
    "fineTuneLoss": 2.9458038806915283,
    "forgetting": -0.1565084457397461
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0003,
+   "fineTuneLoss": 2.9404006004333496,
+   "forgetting": -0.09354209899902344
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0004,
+   "fineTuneLoss": 2.951202630996704,
+   "forgetting": -0.02679133415222168
   },
   {
    "base": "sam",
@@ -90,6 +118,10 @@
    ]
   ],
   "sam full": [
+   [
+    2.9404006004333496,
+    -0.09354209899902344
+   ],
    [
     2.9458038806915283,
     -0.1565084457397461
