@@ -1,0 +1,12 @@
+{
+  "model": "checkpoints/olmo-60m-adamw",
+  "device": "cuda",
+  "datasets": {
+    "musicpile_val": {
+      "loss": 3.8339996337890625,
+      "stdErr": 0.019936582073569298,
+      "numRows": 976,
+      "seconds": 14.1
+    }
+  }
+}
