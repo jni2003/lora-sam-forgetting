@@ -1,4 +1,4 @@
-# AI generated test for the MODEL_SIZE switch in the fine-tuning and base-eval Slurm jobs
+# AI generated test for the 150m/60m opts
 """Checks the commands that scripts/slurm/finetune.sbatch and eval_base.sbatch build, without Slurm or a GPU.
 
 Each job is run with bash in a temporary folder whose scripts/slurm/run_in_env.sh is a stand-in that only
