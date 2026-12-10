@@ -117,7 +117,9 @@ if args.panels:
     for base, method, lr, *_ in points:
         labelOffsets[(base, method, lr)] = (-30, -11) if base == "sam" else (5, 5)
     drawPanel(axFull, [p for p in points if p[1] == "full"], "Full fine-tuning", labelOffsets)
-    drawPanel(axLora, [p for p in points if p[1] != "full"], "LoRA (rank 8 and rank 64)", labelOffsets)
+    loraRanks = sorted({int(p[1].removeprefix("LoRA r")) for p in points if p[1] != "full"})
+    loraTitle = "LoRA (" + " and ".join(f"rank {rank}" for rank in loraRanks) + ")"  # 60M: rank 8 and rank 64; 150M: rank 64 only
+    drawPanel(axLora, [p for p in points if p[1] != "full"], loraTitle, labelOffsets)
     yBottom, yTop = axLora.get_ylim()
     axLora.set_ylim(yBottom, yTop + 0.35 * (yTop - yBottom))  # headroom for the "diverged" labels
     markDiverged(axLora, [p for p in points if p[1] != "full"], [d for d in divergedRuns if d[1] != "full"])

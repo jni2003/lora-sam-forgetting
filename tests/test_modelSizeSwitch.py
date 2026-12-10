@@ -64,3 +64,21 @@ def test_eval_base_150m_writes_next_to_its_runs(tmp_path):
     assert recordedCommands(tmp_path, "eval_base.sbatch", [], modelSize="150m") == [
         f"python -m scripts.evaluate --model checkpoints/olmo-150m-{base} --data data/dclm_heldout.npy "
         f"data/starcoder_val.npy --out results/150m/base_eval_{base}.json" for base in ["sam", "adamw"]]
+
+
+def annealingControlCommand(modelDir, runName): # the command annealingControl.sbatch runs for one (base, lr)
+    return (f"python -m scripts.train --model checkpoints/{modelDir} --lr {runName.rsplit('lr', 1)[1]} --constant-lr "
+            f"--run-name {runName} --train-data data/dclm_cooldown_train.npy {EVAL_DATA}")
+
+
+def test_annealing_control_default_is_the_60m_command(tmp_path):
+    assert recordedCommands(tmp_path, "annealingControl.sbatch", []) == [
+        annealingControlCommand(f"olmo-60m-{base}", f"{base}_constant_dclm_lr{lr}")
+        for base in ["sam", "adamw"] for lr in ["3e-5", "3e-6"]]
+
+
+def test_annealing_control_150m_uses_150m_base_and_subfolder(tmp_path):
+    assert recordedCommands(tmp_path, "annealingControl.sbatch", [], modelSize="150m") == [
+        annealingControlCommand(f"olmo-150m-{base}", f"150m/{base}_constant_dclm_lr{lr}")
+        for base in ["sam", "adamw"] for lr in ["3e-5", "3e-6"]]
+    assert (tmp_path / "results" / "150m").is_dir()
