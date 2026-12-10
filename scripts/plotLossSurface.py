@@ -12,8 +12,11 @@ Reading them: a bowl rising faster along x than y (contours squashed along x) me
 directions than random ones; a lower bowl (fewer, wider-spaced contours) means a flatter base. The contour map is
 the one to read numbers from: the 3D view's perspective distorts steepness.
 
+Also an animated GIF of the 3D figure turning one full circle (for the web write-up), so the bowls' shapes show
+from every side rather than from one fixed angle.
+
 Usage:  python -m scripts.plotLossSurface --in-dir results/lossSurface
-Writes results/lossSurface.png (3D) and results/lossSurfaceContour.png (contours).
+Writes results/lossSurface.png (3D), results/lossSurfaceContour.png (contours), results/lossSurface.gif (rotating 3D).
 """
 
 import argparse
@@ -25,11 +28,16 @@ import matplotlib
 matplotlib.use("Agg")  # draw to a file, no window
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.animation import FuncAnimation, PillowWriter
 
 BASE_LABELS = {"sam": "SAM", "adamw": "AdamW"}
 SETTING_LABELS = {"lora8_lr5e-3": "LoRA r8, lr 5e-3", "lora64_lr2e-3": "LoRA r64, lr 2e-3"}
 HEIGHT_COLORMAP = "Purples"  # one hue, light to dark = low to high; avoids the SAM blue and AdamW orange of other figures
 NUM_CONTOUR_LEVELS = 12  # shared by both bases in a row, so equal levels mean equal loss
+VIEW_ELEVATION, VIEW_AZIMUTH = 28, -55  # degrees; the still 3D figure's angle and the GIF's starting angle
+GIF_FRAMES = 60  # one full turn in 6° steps
+GIF_FPS = 12  # 5 s per turn
+GIF_DPI = 70  # keeps the four-panel GIF a few MB for the web page
 TITLE = "Held-out DCLM loss around each base, ½[ΔL(d) + ΔL(−d)], in the plane of the intruders and a random direction"
 
 parser = argparse.ArgumentParser()
@@ -38,6 +46,7 @@ parser.add_argument("--settings", nargs="+", default=["lora8_lr5e-3", "lora64_lr
                     help="run names without the base prefix; one figure row each")
 parser.add_argument("--out", default="results/lossSurface.png", help="3D surface figure")
 parser.add_argument("--out-contour", default="results/lossSurfaceContour.png", help="contour-map figure")
+parser.add_argument("--out-gif", default="results/lossSurface.gif", help="the 3D figure turning one full circle")
 args = parser.parse_args()
 
 
@@ -76,7 +85,7 @@ def drawSurfacePanel(axis, X, Y, Z, run, limits): # 3D surface with the intruder
     axis.set_xlim(-extent, extent)
     axis.set_ylim(-extent, extent)
     axis.set_zlim(heightLow, heightHigh)
-    axis.view_init(elev=28, azim=-55)
+    axis.view_init(elev=VIEW_ELEVATION, azim=VIEW_AZIMUTH)
     axis.set_box_aspect((1, 1, 0.75), zoom=0.88)  # shrink a little so the height label isn't cut off
     axis.set_xlabel("along intruders D")
     axis.set_ylabel("random direction R")
@@ -100,18 +109,25 @@ rowRuns = [{base: json.loads((Path(args.in_dir) / f"{base}_{setting}.json").read
            for setting in args.settings]
 rowSurfaces = [{base: curvatureSurface(run) for base, run in runs.items()} for runs in rowRuns]
 
-# Figure 1: 3D surfaces
+# Figure 1: 3D surfaces, also saved turning as a GIF
 figure = plt.figure(figsize=(11, 4.8 * len(args.settings)))
+surfaceAxes = []
 for rowIndex, (setting, runs, surfaces) in enumerate(zip(args.settings, rowRuns, rowSurfaces)):
     limits = rowLimits(surfaces)
     for columnIndex, (base, (X, Y, Z)) in enumerate(surfaces.items()):
         axis = figure.add_subplot(len(args.settings), 2, 2 * rowIndex + columnIndex + 1, projection="3d")
         drawSurfacePanel(axis, X, Y, Z, runs[base], limits)
+        surfaceAxes.append(axis)
         axis.set_title(panelTitle(base, setting, runs[base], Z), fontsize=11)
 figure.suptitle(TITLE, fontsize=11)
 figure.tight_layout()
 figure.savefig(args.out, dpi=200, bbox_inches="tight", pad_inches=0.35)  # padding: tight bounds miss 3D axis labels
 print(f"saved {args.out}")
+rotation = FuncAnimation(figure, lambda frame: [axis.view_init(elev=VIEW_ELEVATION, azim=VIEW_AZIMUTH + 360 * frame / GIF_FRAMES)
+                                                for axis in surfaceAxes], frames=GIF_FRAMES)
+rotation.save(args.out_gif, writer=PillowWriter(fps=GIF_FPS), dpi=GIF_DPI)
+plt.close(figure)
+print(f"saved {args.out_gif}")
 
 # Figure 2: contour maps, one colour bar per row
 figure, axes = plt.subplots(len(args.settings), 2, figsize=(11, 5 * len(args.settings)), squeeze=False)
