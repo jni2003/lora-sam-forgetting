@@ -1,0 +1,66 @@
+# AI generated test for the MODEL_SIZE switch in the fine-tuning and base-eval Slurm jobs
+"""Checks the commands that scripts/slurm/finetune.sbatch and eval_base.sbatch build, without Slurm or a GPU.
+
+Each job is run with bash in a temporary folder whose scripts/slurm/run_in_env.sh is a stand-in that only
+records the command it was given (and nvidia-smi is a no-op). Two things are pinned:
+- with MODEL_SIZE unset, the commands are exactly the ones every 60M result was produced with, so the
+  60M runs stay reproducible;
+- with MODEL_SIZE=150m, the jobs load checkpoints/olmo-150m-<base> and write under results/150m/, where
+  the 60M analyses (which read results/*.json, not subfolders) can't pick the runs up.
+"""
+
+import os
+import subprocess
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+EVAL_DATA = "--eval-data data/dclm_heldout.npy data/starcoder_val.npy"
+
+
+def recordedCommands(tmpPath, jobFile, args, modelSize=None): # run one job with stand-ins; returns the commands it ran, whitespace-normalized
+    slurmDir = tmpPath / "scripts" / "slurm"
+    slurmDir.mkdir(parents=True, exist_ok=True)
+    (slurmDir / "run_in_env.sh").write_text('echo "$*" >> commands.log\n')
+    binDir = tmpPath / "bin"
+    binDir.mkdir(exist_ok=True)
+    (binDir / "nvidia-smi").write_text("#!/bin/bash\n")
+    (binDir / "nvidia-smi").chmod(0o755)
+
+    env = {**os.environ, "PATH": f"{binDir}:{os.environ['PATH']}"}
+    env.pop("MODEL_SIZE", None)
+    if modelSize is not None:
+        env["MODEL_SIZE"] = modelSize
+    subprocess.run(["bash", str(REPO / "scripts" / "slurm" / jobFile), *args], cwd=tmpPath, env=env, check=True,
+                   capture_output=True)
+    lines = (tmpPath / "commands.log").read_text().splitlines()
+    return [" ".join(line.split()) for line in lines]  # empty LORA_ARGS/SEED_ARGS leave double spaces
+
+
+def test_finetune_default_is_the_60m_command(tmp_path):
+    assert recordedCommands(tmp_path, "finetune.sbatch", ["sam", "5e-4"]) == [
+        f"python -m scripts.train --model checkpoints/olmo-60m-sam --lr 5e-4 --run-name sam_full_lr5e-4 {EVAL_DATA}"]
+
+
+def test_finetune_default_lora_with_seed_is_the_60m_command(tmp_path):
+    assert recordedCommands(tmp_path, "finetune.sbatch", ["adamw", "2e-3", "64", "1"]) == [
+        "python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 2e-3 --lora-rank 64 --seed 1 "
+        f"--run-name adamw_lora64_lr2e-3_seed1 {EVAL_DATA}"]
+
+
+def test_finetune_150m_uses_150m_base_and_subfolder(tmp_path):
+    assert recordedCommands(tmp_path, "finetune.sbatch", ["sam", "2e-3", "64"], modelSize="150m") == [
+        "python -m scripts.train --model checkpoints/olmo-150m-sam --lr 2e-3 --lora-rank 64 "
+        f"--run-name 150m/sam_lora64_lr2e-3 {EVAL_DATA}"]
+    assert (tmp_path / "results" / "150m").is_dir()  # scripts/train.py writes there but doesn't create it
+
+
+def test_eval_base_default_is_the_60m_command(tmp_path):
+    assert recordedCommands(tmp_path, "eval_base.sbatch", []) == [
+        f"python -m scripts.evaluate --model checkpoints/olmo-60m-{base} --data data/dclm_heldout.npy "
+        f"data/starcoder_val.npy --out results/base_eval_{base}.json" for base in ["sam", "adamw"]]
+
+
+def test_eval_base_150m_writes_next_to_its_runs(tmp_path):
+    assert recordedCommands(tmp_path, "eval_base.sbatch", [], modelSize="150m") == [
+        f"python -m scripts.evaluate --model checkpoints/olmo-150m-{base} --data data/dclm_heldout.npy "
+        f"data/starcoder_val.npy --out results/150m/base_eval_{base}.json" for base in ["sam", "adamw"]]

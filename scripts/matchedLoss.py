@@ -8,6 +8,7 @@ forgetting = held-out DCLM loss minus the base model's. Diverged runs (StarCoder
 and runs not trained on StarCoder are left out, as in scripts/plot_forgetting.py.
 
 Usage:  python -m scripts.matchedLoss --out results/matchedLoss.json
+        python -m scripts.matchedLoss --results-dir results/150m --out results/150m/matchedLoss.json
 """
 
 import argparse
@@ -62,6 +63,9 @@ frontiers = {setting: paretoFrontier(points) for setting, points in seedAveraged
 results = {"frontiers": {f"{base} {method}": frontier for (base, method), frontier in frontiers.items()}, "comparisons": []}
 for settingA, settingB in COMPARISONS:
     nameA, nameB = " ".join(settingA), " ".join(settingB)
+    if settingA not in frontiers or settingB not in frontiers:
+        print(f"\n{nameA} vs {nameB}: skipped, no stable runs for one of them")  # e.g. the 150M replication has no LoRA r8
+        continue
     rows = []
     for loss in sharedLosses(frontiers[settingA], frontiers[settingB], LOSS_STEP):
         forgettingA = forgettingAtLoss(frontiers[settingA], loss)
