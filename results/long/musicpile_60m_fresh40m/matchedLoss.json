@@ -1,0 +1,126 @@
+{
+ "runs": [
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 2.793095350265503,
+   "forgetting": -0.17906808853149414
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 2.7688825130462646,
+   "forgetting": -0.07339024543762207
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 2.8453166484832764,
+   "forgetting": -0.23294615745544434
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 2.8047502040863037,
+   "forgetting": -0.18142390251159668
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 2.7645323276519775,
+   "forgetting": -0.10190057754516602
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 2.8689017295837402,
+   "forgetting": -0.22248315811157227
+  }
+ ],
+ "divergedRuns": [],
+ "frontiers": {
+  "adamw full": [
+   [
+    2.7688825130462646,
+    -0.07339024543762207
+   ],
+   [
+    2.793095350265503,
+    -0.17906808853149414
+   ],
+   [
+    2.8453166484832764,
+    -0.23294615745544434
+   ]
+  ],
+  "sam full": [
+   [
+    2.7645323276519775,
+    -0.10190057754516602
+   ],
+   [
+    2.8047502040863037,
+    -0.18142390251159668
+   ],
+   [
+    2.8689017295837402,
+    -0.22248315811157227
+   ]
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "sam full",
+   "b": "adamw full",
+   "rows": [
+    {
+     "fineTuneLoss": 2.7688825130462646,
+     "sam full": -0.11050225514341065,
+     "adamw full": -0.07339024543762207,
+     "difference": 0.03711200970578858
+    },
+    {
+     "fineTuneLoss": 2.8000000000000003,
+     "sam full": -0.1720312628025154,
+     "adamw full": -0.18619179489244342,
+     "difference": -0.014160532089928013
+    },
+    {
+     "fineTuneLoss": 2.8453166484832764,
+     "sam full": -0.20738786823746325,
+     "adamw full": -0.23294615745544434,
+     "difference": -0.02555828921798109
+    }
+   ],
+   "verdict": "within threshold",
+   "isOffsetRegimeOnly": true
+  },
+  {
+   "a": "sam LoRA r64",
+   "b": "adamw LoRA r64",
+   "rows": [],
+   "verdict": "no overlap",
+   "isOffsetRegimeOnly": false
+  },
+  {
+   "a": "sam full",
+   "b": "sam LoRA r64",
+   "rows": [],
+   "verdict": "no overlap",
+   "isOffsetRegimeOnly": false
+  },
+  {
+   "a": "adamw full",
+   "b": "adamw LoRA r64",
+   "rows": [],
+   "verdict": "no overlap",
+   "isOffsetRegimeOnly": false
+  }
+ ]
+}
