@@ -1,0 +1,243 @@
+{
+ "resultsDir": "/private/tmp/claude-501/s/481880261613/scratchpad/fpB150",
+ "maxLossMismatch": 0.025,
+ "doesMethodTransfer": true,
+ "damageHighLr": {
+  "sam": 0.0002,
+  "adamw": 0.0002
+ },
+ "checks": [
+  {
+   "base": "sam",
+   "check": "offset profile 3e-6 vs 3e-5 correlation",
+   "value": 0.9718173750554331,
+   "passes": true
+  },
+  {
+   "base": "sam",
+   "check": "offset vs damage profile correlation",
+   "value": 0.37911936318796413,
+   "passes": true
+  },
+  {
+   "base": "sam",
+   "check": "DCLM constant 3e-5: |offset-attributable - measured|",
+   "value": 0.0035141474866764444,
+   "measured": -0.3350466966629028,
+   "offsetAttributable": -0.33856084414957927,
+   "passes": true
+  },
+  {
+   "base": "sam",
+   "check": "full 2e-5: |offset-attributable - measured|",
+   "value": 0.02296457223869508,
+   "measured": -0.22153481006622314,
+   "offsetAttributable": -0.24449938230491822,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "offset profile 3e-6 vs 3e-5 correlation",
+   "value": 0.9667404405403177,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "offset vs damage profile correlation",
+   "value": 0.3423664125284329,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "DCLM constant 3e-5: |offset-attributable - measured|",
+   "value": 0.011715517797505237,
+   "measured": -0.34007562160491944,
+   "offsetAttributable": -0.3517911394024247,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "full 2e-5: |offset-attributable - measured|",
+   "value": 0.021097014956761195,
+   "measured": -0.23611331701278687,
+   "offsetAttributable": -0.25721033196954807,
+   "passes": true
+  }
+ ],
+ "runs": [
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 2e-05,
+   "fineTuneLoss": 2.0408034324645996,
+   "forgetting": -0.23611331701278687,
+   "offsetAttributable": -0.25721033196954807,
+   "low": -0.27352157872741206,
+   "high": -0.24488576269425769,
+   "offsetCoefficient": 0.7537229225787632,
+   "damageCoefficient": 0.09236488881523283,
+   "damagePart": 0.021097014956761195
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 2e-05,
+   "fineTuneLoss": 2.0653250217437744,
+   "forgetting": -0.22153481006622314,
+   "offsetAttributable": -0.24449938230491822,
+   "low": -0.26546032138117986,
+   "high": -0.22942730395991556,
+   "offsetCoefficient": 0.7498791988573691,
+   "damageCoefficient": -0.0336976655739801,
+   "damagePart": 0.02296457223869508
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 1.7047617435455322,
+   "forgetting": -0.165251727104187,
+   "offsetAttributable": -0.2674871006269675,
+   "low": -0.2863554545434357,
+   "high": -0.25317127096162606,
+   "offsetCoefficient": 0.7838377163657136,
+   "damageCoefficient": 0.3082143610438328,
+   "damagePart": 0.1022353735227805
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 1.7174426317214966,
+   "forgetting": -0.1824200654029846,
+   "offsetAttributable": -0.2657329347474113,
+   "low": -0.28356915158681484,
+   "high": -0.25243997932986356,
+   "offsetCoefficient": 0.8150024688810755,
+   "damageCoefficient": 0.2183687692448596,
+   "damagePart": 0.08331286934442667
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 1.6514759063720703,
+   "forgetting": -0.036939539909362794,
+   "offsetAttributable": -0.2576886258998987,
+   "low": -0.2788190676795562,
+   "high": -0.24179831607127764,
+   "offsetCoefficient": 0.7551245035194474,
+   "damageCoefficient": 0.5663172271220073,
+   "damagePart": 0.22074908599053591
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 1.6567116975784302,
+   "forgetting": -0.08794169425964356,
+   "offsetAttributable": -0.2602936957853956,
+   "low": -0.2790973106523891,
+   "high": -0.24657754120054118,
+   "offsetCoefficient": 0.7983203320315704,
+   "damageCoefficient": 0.47698572760585956,
+   "damagePart": 0.17235200152575203
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 1.6252808570861816,
+   "forgetting": 0.2590156316757202,
+   "offsetAttributable": -0.2572103319695479,
+   "low": -0.27352157872741184,
+   "high": -0.24488576269425777,
+   "offsetCoefficient": 0.7537229225787627,
+   "damageCoefficient": 1.0923648888152326,
+   "damagePart": 0.5162259636452682
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 1.620615839958191,
+   "forgetting": 0.14196314334869384,
+   "offsetAttributable": -0.24449938230491822,
+   "low": -0.2654603213811799,
+   "high": -0.22942730395991542,
+   "offsetCoefficient": 0.7498791988573691,
+   "damageCoefficient": 0.9663023344260198,
+   "damagePart": 0.38646252565361205
+  }
+ ],
+ "pairs": [
+  {
+   "method": "full",
+   "lr": 2e-05,
+   "samFineTuneLoss": 2.0653250217437744,
+   "adamwFineTuneLoss": 2.0408034324645996,
+   "isLossMatched": true,
+   "gap": -0.014578506946563735,
+   "gapLow": -0.01542614644765853,
+   "gapHigh": -0.013743786513805395,
+   "offsetPart": -0.01271094966462985,
+   "offsetPartLow": -0.017716639423142697,
+   "offsetPartHigh": -0.00501026706444588,
+   "damagePart": -0.0018675572819338848,
+   "damagePartLow": -0.009959319373485223,
+   "damagePartHigh": 0.0032811830209083623,
+   "verdict": "mixed"
+  },
+  {
+   "method": "full",
+   "lr": 5e-05,
+   "samFineTuneLoss": 1.7174426317214966,
+   "adamwFineTuneLoss": 1.7047617435455322,
+   "isLossMatched": true,
+   "gap": 0.017168338298797603,
+   "gapLow": 0.01632305216789246,
+   "gapHigh": 0.01802586263418197,
+   "offsetPart": -0.0017541658795562354,
+   "offsetPartLow": -0.007311278120323397,
+   "offsetPartHigh": 0.004267107846128598,
+   "damagePart": 0.01892250417835384,
+   "damagePartLow": 0.012993789651298684,
+   "damagePartHigh": 0.024398456349079566,
+   "verdict": "mixed"
+  },
+  {
+   "method": "full",
+   "lr": 0.0001,
+   "samFineTuneLoss": 1.6567116975784302,
+   "adamwFineTuneLoss": 1.6514759063720703,
+   "isLossMatched": true,
+   "gap": 0.051002154350280764,
+   "gapLow": 0.050034829735755924,
+   "gapHigh": 0.052010286271572115,
+   "offsetPart": 0.002605069885496858,
+   "offsetPartLow": -0.0032853070048978043,
+   "offsetPartHigh": 0.008451261237830235,
+   "damagePart": 0.048397084464783885,
+   "damagePartLow": 0.04259986941097609,
+   "damagePartHigh": 0.05423297385301913,
+   "verdict": "mixed"
+  },
+  {
+   "method": "full",
+   "lr": 0.0002,
+   "samFineTuneLoss": 1.620615839958191,
+   "adamwFineTuneLoss": 1.6252808570861816,
+   "isLossMatched": true,
+   "gap": 0.11705248832702639,
+   "gapLow": 0.11564317029714583,
+   "gapHigh": 0.11854457080364225,
+   "offsetPart": -0.012710949664629684,
+   "offsetPartLow": -0.017716639423142912,
+   "offsetPartHigh": -0.005010267064446152,
+   "damagePart": 0.12976343799165613,
+   "damagePartLow": 0.1215562842720583,
+   "damagePartHigh": 0.13522436527867832,
+   "verdict": "damage"
+  }
+ ]
+}
