@@ -1,0 +1,130 @@
+# AI generated script to build the findings table from the analysis outputs
+"""One table of every SAM-vs-AdamW forgetting comparison in the project, for checking numbers while writing the report.
+
+Each row is one setting (model size, task, fine-tuning length) and one fine-tuning method. Two columns are computed
+from the analysis outputs, so they can't drift from the results:
+- Matched loss (`scripts/matchedLoss.py` / `scripts/matchedLossMusicPile.py` output, Watts et al. 2026's comparison
+  at equal fine-tuning loss): the largest AdamW-minus-SAM forgetting gap among matched points where both forgettings
+  are above 0 (the "damage regime"). Below 0 both runs sit in the checkpoint offset, where no verdict is drawn.
+- Same-rate pairs (`scripts/fingerprintSamVsAdamw.py` output): the gap range over same-rate pairs within 0.025
+  fine-tuning loss, and how the per-file fingerprint classifies them (damage / offset / mixed).
+The verdict and decision-log columns are copied by hand from the decision log, where each verdict was judged by a
+rule fixed before its runs. Matched points can be interpolated on steep frontier segments, so the verdict, not the
+largest-gap column, is what to quote (the steep-segment clause asks for a range there).
+
+Usage:  python -m scripts.makeFindingsTable --out results/findingsTable.md
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from scripts.plotGapVsForgetting import loadLossMatchedPairs
+
+LONG = "results/long"
+ROWS = [  # (setting, method, matched-loss JSON, fingerprint JSON or None, holds borrowed 10M 2e-5 run, verdict, decision-log entries)
+    ("60M StarCoder, 10M tokens", "full", "results/matchedLoss.json", "results/fingerprintSamVsAdamw.json", False,
+     "SAM advantage at the aggressive end: fair gap ~+0.09 at 2.02 (steep AdamW segment); same-rate 3e-4 +0.172 over 4 seeds",
+     "2026-12-04 Curvature comparison figure (fair-gap note); 2026-12-04 Seeds 2–3; 2026-12-10 Fingerprint result"),
+    ("60M StarCoder, 10M tokens", "LoRA r64", "results/matchedLoss.json", "results/fingerprintSamVsAdamw.json", False,
+     "SAM advantage: fair gap +0.07 at 2.295; same-rate 2e-3 +0.135 over 4 seeds (0.028 loss apart)",
+     "2026-12-05 LoRA vs full FT at matched loss (job 59449 note); 2026-12-04 Seeds 2–3; 2026-12-10 Fingerprint result"),
+    ("60M StarCoder, 10M tokens", "LoRA r8", "results/matchedLoss.json", "results/fingerprintSamVsAdamw.json", False,
+     "No advantage beyond 0.05 at matched loss; aggressive end out of reach (7e-3 dominated)",
+     "2026-12-09 LoRA r8 7e-3"),
+    ("150M StarCoder, 10M tokens", "full", "results/150m/matchedLoss.json", "results/150m/fingerprintSamVsAdamw.json", False,
+     "Frontiers stay in the offset regime (+0.069 at 1.832); same-rate 2e-4 / 3e-4 pairs damage-shaped; 2 seeds",
+     "2026-12-10 Batch A result; Batch D result; Fingerprint result"),
+    ("150M StarCoder, 10M tokens", "LoRA r64", "results/150m/matchedLoss.json", "results/150m/fingerprintSamVsAdamw.json", False,
+     "+0.070 at 2.052, offset regime; same-rate 2e-3 damage-shaped; 2 seeds",
+     "2026-12-10 Batch D result; Fingerprint result"),
+    ("60M MusicPile, 10M tokens", "full", "results/musicpile/matchedLoss.json", None, False,
+     "Offset regime only: not determinable; second seeds replicate",
+     "2026-12-10 MusicPile verdict; Batch B result"),
+    ("60M MusicPile, 10M tokens", "LoRA r64", "results/musicpile/matchedLoss.json", None, False,
+     "Offset regime only: not determinable",
+     "2026-12-10 MusicPile verdict; Batch B result"),
+    ("60M StarCoder, 10M × 4 epochs", "full", f"{LONG}/starcoder_60m_x4/matchedLoss.json", None, False,
+     "Repetition effect (memorises the data); no matched damage-regime point",
+     "2026-12-10 Longer fine-tuning, first reading"),
+    ("60M StarCoder, 10M × 4 epochs", "LoRA r64", f"{LONG}/starcoder_60m_x4/matchedLoss.json", None, False,
+     "Repetition effect; frontiers don't overlap",
+     "2026-12-10 Longer fine-tuning, first reading"),
+    ("150M StarCoder, 10M × 4 epochs", "full", f"{LONG}/starcoder_150m_x4/matchedLoss.json", None, False,
+     "Repetition effect; frontiers don't overlap",
+     "2026-12-10 Longer fine-tuning, first reading"),
+    ("150M StarCoder, 10M × 4 epochs", "LoRA r64", f"{LONG}/starcoder_150m_x4/matchedLoss.json", None, False,
+     "Repetition effect; frontiers don't overlap",
+     "2026-12-10 150M 4-epoch LoRA r64 complete"),
+    ("60M MusicPile, 10M × 4 epochs", "full", f"{LONG}/musicpile_60m_x4/matchedLoss.json", None, False,
+     "Repetition effect; offset regime only",
+     "2026-12-10 MusicPile 4-epoch"),
+    ("60M MusicPile, 10M × 4 epochs", "LoRA r64", f"{LONG}/musicpile_60m_x4/matchedLoss.json", None, False,
+     "Repetition effect; offset regime only",
+     "2026-12-10 MusicPile 4-epoch"),
+    ("60M StarCoder, 40M tokens", "full", f"{LONG}/starcoder_60m_fresh40m/matchedLoss.json",
+     f"{LONG}/starcoder_60m_fresh40m/fingerprintSamVsAdamw.json", True,
+     "SAM advantage +0.150 at 1.777 (2 seeds), damage-shaped",
+     "2026-12-11 Length results complete"),
+    ("60M StarCoder, 40M tokens (disjoint slice)", "full", f"{LONG}/starcoder_60m_slice40m/matchedLoss.json",
+     f"{LONG}/starcoder_60m_slice40m/fingerprintSamVsAdamw.json", True,
+     "Replicates the 40M pair: +0.135, damage-shaped (same-rate pair; each frontier is one point)",
+     "2026-12-11 Disjoint 40M data slice"),
+    ("60M StarCoder, 40M tokens", "LoRA r64", f"{LONG}/starcoder_60m_fresh40m/matchedLoss.json", None, False,
+     "SAM advantage, range +0.08 to +0.30 (steep AdamW segment); second seed replicates",
+     "2026-12-11 Length results complete; Overnight add-ons read"),
+    ("60M StarCoder, 100M tokens", "full", f"{LONG}/starcoder_60m_fresh100m/matchedLoss.json",
+     f"{LONG}/starcoder_60m_fresh100m/fingerprintSamVsAdamw.json", True,
+     "Within threshold at 1e-4 (+0.04 to +0.09); +0.164 at 2e-4, which supports 'tracks damage'; every pair damage-shaped; 2 seeds",
+     "2026-12-11 Length results complete; Overnight add-ons read"),
+    ("150M StarCoder, 40M tokens", "full", f"{LONG}/starcoder_150m_fresh40m/matchedLoss.json",
+     f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
+     "SAM advantage, range +0.12 to +0.15, damage-shaped (one seed)",
+     "2026-12-11 Overnight add-ons read"),
+    ("60M MusicPile, 40M tokens", "full", f"{LONG}/musicpile_60m_fresh40m/matchedLoss.json", None, False,
+     "Never reaches the damage regime at matched loss (5e-5 to 5e-4)",
+     "2026-12-11 MusicPile 40M fresh tokens; Overnight add-ons read"),
+]
+
+
+def describeDamageRegimeMatch(matchedLossPath, method): # text: largest AdamW-minus-SAM gap among matched points with both forgettings > 0
+    comparisons = json.loads(Path(matchedLossPath).read_text())["comparisons"]
+    samName, adamwName = f"sam {method}", f"adamw {method}"
+    comparison = next(entry for entry in comparisons if entry["a"] == samName and entry["b"] == adamwName)
+    if not comparison["rows"]:
+        return "none (frontiers don't overlap)"
+    damageRows = [row for row in comparison["rows"] if row[samName] > 0 and row[adamwName] > 0]
+    if not damageRows:
+        return "none with both > 0"
+    largest = max(damageRows, key=lambda row: row["difference"])  # difference = AdamW minus SAM
+    return f"{largest['difference']:+.3f} at {largest['fineTuneLoss']:.3f} ({len(damageRows)} matched points with both > 0)"
+
+
+def describeSameRatePairs(fingerprintPath, hasBorrowedReferenceRun, method): # text: gap range and fingerprint verdicts of the loss-matched same-rate pairs
+    if fingerprintPath is None:
+        return "no fingerprint"
+    pairs = [pair for pair in loadLossMatchedPairs(fingerprintPath, hasBorrowedReferenceRun) if pair[0] == method]
+    if not pairs:
+        return "none within 0.025 loss"
+    gaps = [pair[3] for pair in pairs]
+    verdicts = [pair[4] for pair in pairs]
+    verdictCounts = ", ".join(f"{verdict} {verdicts.count(verdict)}" for verdict in sorted(set(verdicts)))
+    gapRange = f"{gaps[0]:+.3f}" if len(gaps) == 1 else f"{min(gaps):+.3f} to {max(gaps):+.3f}"
+    pairCount = "1 pair" if len(pairs) == 1 else f"{len(pairs)} pairs"
+    return f"{pairCount}: {gapRange}; {verdictCounts}"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    # No default: a default output path once overwrote results/matchedLoss.json
+    parser.add_argument("--out", required=True, help="markdown file to write, e.g. results/findingsTable.md")
+    args = parser.parse_args()
+    lines = ["| setting | method | largest damage-regime matched gap (AdamW − SAM) | same-rate pairs within 0.025 loss | verdict | decision log |",
+             "|---|---|---|---|---|---|"]
+    for setting, method, matchedLossPath, fingerprintPath, hasBorrowedReferenceRun, verdict, logEntries in ROWS:
+        matched = describeDamageRegimeMatch(matchedLossPath, method)
+        sameRate = describeSameRatePairs(fingerprintPath, hasBorrowedReferenceRun, method)
+        lines.append(f"| {setting} | {method} | {matched} | {sameRate} | {verdict} | {logEntries} |")
+    Path(args.out).write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    print(f"saved {args.out}")

@@ -37,7 +37,7 @@ SOURCES = [  # (size, length label, marker, fingerprint JSON, holds the borrowed
 ]
 
 
-def loadLossMatchedPairs(path, hasBorrowedReferenceRun): # [(method, lr, adamwForgetting, gap)] for the loss-matched pairs of one fingerprint JSON
+def loadLossMatchedPairs(path, hasBorrowedReferenceRun): # [(method, lr, adamwForgetting, gap, verdict)] for the loss-matched pairs of one fingerprint JSON
     fingerprint = json.loads(Path(path).read_text())
     adamwForgetting = {(run["method"], run["lr"]): run["forgetting"] for run in fingerprint["runs"] if run["base"] == "adamw"}
     pairs = []
@@ -46,7 +46,7 @@ def loadLossMatchedPairs(path, hasBorrowedReferenceRun): # [(method, lr, adamwFo
             continue
         if hasBorrowedReferenceRun and pair["method"] == "full" and pair["lr"] == DAMAGE_REFERENCE_LR:
             continue  # the 10M reference run copied in for the damage profile, not a run at this length
-        pairs.append((pair["method"], pair["lr"], adamwForgetting[(pair["method"], pair["lr"])], pair["gap"]))
+        pairs.append((pair["method"], pair["lr"], adamwForgetting[(pair["method"], pair["lr"])], pair["gap"], pair["verdict"]))
     return pairs
 
 
@@ -54,7 +54,7 @@ def drawPairs(ax): # one marker per pair: colour = model size, marker = length, 
     ax.axhline(0, color="#999999", linewidth=0.8, linestyle=":", zorder=0)  # no difference between the bases
     ax.axvline(0, color="#999999", linewidth=0.8, linestyle=":", zorder=0)  # right of it AdamW forgets (damage side)
     for size, length, marker, path, hasBorrowedReferenceRun in SOURCES:
-        for method, lr, adamwForgetting, gap in loadLossMatchedPairs(path, hasBorrowedReferenceRun):
+        for method, lr, adamwForgetting, gap, _ in loadLossMatchedPairs(path, hasBorrowedReferenceRun):
             isFull = method == "full"
             ax.scatter(adamwForgetting, gap, marker=marker, s=46, linewidths=1.3, edgecolors=SIZE_COLORS[size],
                        facecolors=SIZE_COLORS[size] if isFull else "white", zorder=3)
