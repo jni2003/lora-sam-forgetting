@@ -1,5 +1,13 @@
 # LoRA Forgetting and Sharpness-Aware Pretraining
 
+**Contents**
+- [Motivation and Central Hypothesis](#central-hypothesis)
+- [Main Findings](#results)
+- [Experiments](#experiments)
+- [Setup/Reproduction](#setup)
+
+<a id="central-hypothesis"></a>
+
 Tests whether models pretrained with sharpness-aware minimization (SAM) forget less after LoRA fine-tuning, and whether that happens through fewer intruder dimensions or through flatter curvature along them. Building on Watts et al. (2026), *Sharpness-Aware Pretraining Mitigates Catastrophic Forgetting*, and Shuttleworth et al. (2025), *LoRA vs Full Fine-tuning: An Illusion of Equivalence*,
 I explore:
 1. **Does SAM pretraining reduce forgetting after LoRA?**
@@ -12,12 +20,67 @@ I explore:
     - For SAM and AdamW, compare curvature of the pretraining loss along each intruder direction (with Hessian-vector products) and compare with random directions.
 4. **What mechanisms impact forgetting?**
     - less or weaker intruders, the same intruders in flatter directions, both?
-### Central Hypothesis:
+
+### Central Hypothesis
 
 The forgetting caused by an intruder dimension grows with the curvature of the pretraining loss along its direction.
 
 ---
-### Setup Guides
+
+<a id="results"></a>
+
+### Main Findings
+
+1. **SAM pretraining reduces forgetting after LoRA, extending Watts et al.'s full finetuning result to adapters (which they leave as an open question).**
+    - with LoRA Rank 64 at equal finetuning loss, the 60M SAM pretrained model forgets about 0.14 nats less than the AdamW pretrained model.
+    - the SAM pretraining advantage grows with how much a finetuning run forgets
+    - at LoRA Rank 8 which forgets little, the advantage is small
+2. **SAM pretraining leads to fewer intruder dimensions in LoRA. This effect shrinks at the larger model.**
+    - on Watts et al.'s 60M model, LoRA Rank 64 forms roughly half the intruders on the SAM pretrained model vs the AdamW pretrained one.
+    - on their 150M model, it forms only slightly fewer intruders on the SAM pretrained model vs the AdamW pretrained one.
+    - at LoRA Rank 8, both pretrained models get roughly the same number of intruders
+3. **On the SAM pretrained model, LoRA's intruders sit in flatter directions of the pretraining loss by the same factor as the rest of that model. They neither escape SAM's flattening nor get extra flattening.**
+    - on the 60M model, curvature of the pretraining loss along LoRA's intruders is 2-3 times lower on the SAM pretrained model vs the AdamW pretrained one.
+      - random directions are about 2.4 times flatter on the SAM pretrained model than on the AdamW pretrained one, in range of that 2-3 times for intruders.
+4. **SAM pretraining reduces forgetting through lower curvature along the whole finetuning update, not through intruders.**
+    - on the 60M model, removing every intruder from a finetuned model changes forgetting by at most 0.005 nats on both pretrained models. 
+    - finetuning changes the SAM pretrained model's weights by more than the AdamW pretrained model's, but along directions where curvature of the pretraining loss is 2-6 times lower, so the pretraining loss rises less. 
+
+**Response to Central Hypothesis:**
+
+Forgetting grows with the curvature of the pretraining loss along the whole finetuning update, not along individual intruder dimensions.
+
+The central hypothesis linked forgetting to curvature along each intruder, but intruders cause almost no forgetting so their curvature cannot be the driving factor. SAM pretraining reduces forgetting by lowering curvature along the whole update.
+
+---
+
+<a id="experiments"></a>
+
+### Experiments
+
+60M SAM/AdamW pair from Watts et al., fine-tuned on 10M tokens of StarCoder Python. Forgetting = change in held-out DCLM loss.
+
+![Forgetting vs fine-tuning loss](results/forgetting_panels.png)
+
+Higher = more forgetting (increase in held-out DCLM loss). Runs are compared at equal StarCoder loss, so less forgetting can't come from learning less.
+- **Full finetuning:** SAM forgets less than AdamW at every learning rate (1e-4 to 8e-4), reproducing Watts et al.
+- **LoRA rank 8:** SAM forgets only slightly less (0.02–0.03, reproduced on a second seed); rank 8 learns much less than full finetuning.
+- **LoRA rank 64:** SAM forgets clearly less (0.07–0.14) and forms about half as many intruder dimensions at learning rate 2e-3. AdamW diverged at learning rate 3e-3 where SAM trained normally.
+- **Not yet tested:** curvature along intruders (whether the remaining intruders sit in flatter directions).
+
+**Forgetting vs intruder counts**
+![Forgetting vs intruder count](results/intruders_vs_forgetting.png)
+
+For each finetuning method, runs with more intruders forget more, but intruder count doesn't predict forgetting across methods.
+
+Result files are in [`results/`](results/): one JSON/run, base model evaluations, and intruder counts (`intruders.json`).
+
+
+---
+
+<a id="setup"></a>
+
+### Setup/Reproduction
 
 <details>
     
@@ -116,26 +179,6 @@ End the session under **My Interactive Sessions** when done (closing the tab doe
 
 </details>
 
----
-
-### Current Results (preliminary, Nov 16 2026)
-
-60M SAM/AdamW pair from Watts et al., fine-tuned on 10M tokens of StarCoder Python. Forgetting = change in held-out DCLM loss.
-
-![Forgetting vs fine-tuning loss](results/forgetting_panels.png)
-
-Higher = more forgetting (increase in held-out DCLM loss). Runs are compared at equal StarCoder loss, so less forgetting can't come from learning less.
-- **Full finetuning:** SAM forgets less than AdamW at every learning rate (1e-4 to 8e-4), reproducing Watts et al.
-- **LoRA rank 8:** SAM forgets only slightly less (0.02–0.03, reproduced on a second seed); rank 8 learns much less than full finetuning.
-- **LoRA rank 64:** SAM forgets clearly less (0.07–0.14) and forms about half as many intruder dimensions at learning rate 2e-3. AdamW diverged at learning rate 3e-3 where SAM trained normally.
-- **Not yet tested:** curvature along intruders (whether the remaining intruders sit in flatter directions).
-
-**Forgetting vs intruder counts**
-![Forgetting vs intruder count](results/intruders_vs_forgetting.png)
-
-For each finetuning method, runs with more intruders forget more, but intruder count doesn't predict forgetting across methods.
-
-Result files are in [`results/`](results/): one JSON/run, base model evaluations, and intruder counts (`intruders.json`).
 
 ---
 
