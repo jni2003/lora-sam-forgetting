@@ -142,3 +142,11 @@ def test_long_finetune_on_fresh_data_trains_on_that_folder_without_building(tmp_
         "python -m scripts.train --model checkpoints/olmo-60m-sam --lr 1e-4 --run-name long/starcoder_60m_fresh40m/sam_full_lr1e-4 "
         f"--train-data data/fresh40m/starcoder_train.npy {EVAL_DATA}"]
     assert (tmp_path / "results" / "long" / "starcoder_60m_fresh40m").is_dir()
+
+
+def test_long_finetune_seed_field_sets_the_seed_and_the_run_name(tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "starcoder_train_x4.npy").write_text("")
+    assert recordedCommands(tmp_path, "finetuneLong.sbatch", ["adamw,1e-4,full,1"], extraEnv={"TASK": "starcoder"}) == [
+        "python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 1e-4 --seed 1 "
+        f"--run-name long/starcoder_60m_x4/adamw_full_lr1e-4_seed1 --train-data data/starcoder_train_x4.npy {EVAL_DATA}"]

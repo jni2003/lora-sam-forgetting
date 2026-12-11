@@ -14,7 +14,8 @@
 # scripts/make_starcoder.py --train-tokens 40000000 --out-dir data/fresh40m); results go to
 # results/long/<task>_<size>_<DATA>/. Same token count as 4 epochs, no repetition: the control that tells longer
 # training apart from repeating the data.
-# Each argument is one run, BASE,LR[,RANK] (RANK "full" or left out = full fine-tuning). Settings otherwise as the
+# Each argument is one run, BASE,LR[,RANK[,SEED]] (RANK "full" or left out = full fine-tuning; SEED optional, passed
+# as --seed and added to the run name as _seed<SEED>, as in finetune.sbatch). Settings otherwise as the
 # 10M-token runs (scripts/train.py defaults); the cosine schedule spans all EPOCHS passes, because scripts/train.py
 # sizes it from the number of training rows.
 # The first job of a task builds data/<task>_train_x<EPOCHS>.npy: the training rows repeated EPOCHS times, so every
@@ -54,7 +55,7 @@ if [ -z "${DATA:-}" ] && [ ! -f "$TRAIN_DATA" ]; then
 fi
 
 for RUN in "$@"; do
-    IFS=',' read -r BASE LR RANK <<< "$RUN"  # split "sam,1e-3,64" into its fields
+    IFS=',' read -r BASE LR RANK SEED <<< "$RUN"  # split "sam,1e-3,64,1" into its fields
     if [ -z "${RANK:-}" ] || [ "$RANK" = "full" ]; then
         NAME="$FOLDER/${BASE}_full_lr${LR}"
         LORA_ARGS=""
@@ -62,8 +63,13 @@ for RUN in "$@"; do
         NAME="$FOLDER/${BASE}_lora${RANK}_lr${LR}"
         LORA_ARGS="--lora-rank $RANK"
     fi
+    SEED_ARGS=""
+    if [ -n "${SEED:-}" ]; then
+        NAME="${NAME}_seed${SEED}"
+        SEED_ARGS="--seed $SEED"
+    fi
     echo "=== run $NAME"
-    $RUN_IN_ENV python -m scripts.train --model checkpoints/olmo-$SIZE-$BASE --lr $LR $LORA_ARGS --run-name $NAME \
+    $RUN_IN_ENV python -m scripts.train --model checkpoints/olmo-$SIZE-$BASE --lr $LR $LORA_ARGS $SEED_ARGS --run-name $NAME \
         --train-data $TRAIN_DATA --eval-data data/dclm_heldout.npy data/${TASK}_val.npy \
         || echo "!!! run $NAME failed; continuing with the rest"
 done
