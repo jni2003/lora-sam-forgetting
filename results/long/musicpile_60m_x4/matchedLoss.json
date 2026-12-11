@@ -1,0 +1,142 @@
+{
+ "runs": [
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 2.920283555984497,
+   "forgetting": -0.009842157363891602
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 2.992067813873291,
+   "forgetting": 0.2581143379211426
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 2.9103493690490723,
+   "forgetting": -0.15840911865234375
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 3.077620029449463,
+   "forgetting": -0.03836965560913086
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 3.085254669189453,
+   "forgetting": 0.013223648071289062
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 2.9080262184143066,
+   "forgetting": -0.05799412727355957
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 2.9661741256713867,
+   "forgetting": 0.1754627227783203
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 2.917548894882202,
+   "forgetting": -0.17168760299682617
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 3.0775082111358643,
+   "forgetting": -0.03380417823791504
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 3.0860040187835693,
+   "forgetting": 0.03922390937805176
+  }
+ ],
+ "divergedRuns": [],
+ "frontiers": {
+  "adamw full": [
+   [
+    2.9103493690490723,
+    -0.15840911865234375
+   ]
+  ],
+  "adamw LoRA r64": [
+   [
+    3.077620029449463,
+    -0.03836965560913086
+   ]
+  ],
+  "sam full": [
+   [
+    2.9080262184143066,
+    -0.05799412727355957
+   ],
+   [
+    2.917548894882202,
+    -0.17168760299682617
+   ]
+  ],
+  "sam LoRA r64": [
+   [
+    3.0775082111358643,
+    -0.03380417823791504
+   ]
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "sam full",
+   "b": "adamw full",
+   "rows": [
+    {
+     "fineTuneLoss": 2.9103493690490723,
+     "sam full": -0.0857307695070417,
+     "adamw full": -0.15840911865234375,
+     "difference": -0.07267834914530205
+    }
+   ],
+   "verdict": "adamw full forgets less",
+   "isOffsetRegimeOnly": true
+  },
+  {
+   "a": "sam LoRA r64",
+   "b": "adamw LoRA r64",
+   "rows": [],
+   "verdict": "no overlap",
+   "isOffsetRegimeOnly": false
+  },
+  {
+   "a": "sam full",
+   "b": "sam LoRA r64",
+   "rows": [],
+   "verdict": "no overlap",
+   "isOffsetRegimeOnly": false
+  },
+  {
+   "a": "adamw full",
+   "b": "adamw LoRA r64",
+   "rows": [],
+   "verdict": "no overlap",
+   "isOffsetRegimeOnly": false
+  }
+ ]
+}
