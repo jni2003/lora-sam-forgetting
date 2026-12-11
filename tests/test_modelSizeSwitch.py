@@ -114,7 +114,9 @@ def test_musicpile_seed_field_sets_the_seed_and_the_run_name(tmp_path):
 def test_long_finetune_150m_starcoder_builds_the_repeated_file_then_trains_on_it(tmp_path):
     commands = recordedCommands(tmp_path, "finetuneLong.sbatch", ["sam,1e-4", "adamw,2e-3,64"], modelSize="150m",
                                 extraEnv={"TASK": "starcoder", "EPOCHS": "4"})
-    assert "data/starcoder_train.npy" in commands[0] and "data/starcoder_train_x4.npy" in commands[0]
+    # The build reads the 10M rows and writes a per-job partial file, never the final path that a parallel job may load
+    assert "data/starcoder_train.npy" in commands[0] and "data/starcoder_train_x4.partial-" in commands[0]
+    assert "data/starcoder_train_x4.npy" not in commands[0]
     assert commands[1:] == [
         "python -m scripts.train --model checkpoints/olmo-150m-sam --lr 1e-4 --run-name long/starcoder_150m_x4/sam_full_lr1e-4 "
         f"--train-data data/starcoder_train_x4.npy {EVAL_DATA}",
