@@ -8,7 +8,9 @@ records the command it was given (and nvidia-smi is a no-op). Two things are pin
 - with MODEL_SIZE=150m, the jobs load checkpoints/olmo-150m-<base> and write under results/150m/, where
   the 60M analyses (which read results/*.json, not subfolders) can't pick the runs up;
 - finetuneMusicPile.sbatch without a seed field builds the commands every MusicPile result was produced with,
-  and a seed field adds --seed and a _seed<N> run name.
+  and a seed field adds --seed and a _seed<N> run name;
+- finetuneLong.sbatch trains on the repeated-data file of its task and writes under results/long/, never next to
+  the 10M-token runs.
 """
 
 import os
@@ -19,7 +21,7 @@ REPO = Path(__file__).resolve().parent.parent
 EVAL_DATA = "--eval-data data/dclm_heldout.npy data/starcoder_val.npy"
 
 
-def recordedCommands(tmpPath, jobFile, args, modelSize=None): # run one job with stand-ins; returns the commands it ran, whitespace-normalized
+def recordedCommands(tmpPath, jobFile, args, modelSize=None, extraEnv=None): # run one job with stand-ins; returns the commands it ran, whitespace-normalized
     slurmDir = tmpPath / "scripts" / "slurm"
     slurmDir.mkdir(parents=True, exist_ok=True)
     (slurmDir / "run_in_env.sh").write_text('echo "$*" >> commands.log\n')
@@ -32,6 +34,7 @@ def recordedCommands(tmpPath, jobFile, args, modelSize=None): # run one job with
     env.pop("MODEL_SIZE", None)
     if modelSize is not None:
         env["MODEL_SIZE"] = modelSize
+    env.update(extraEnv or {})
     subprocess.run(["bash", str(REPO / "scripts" / "slurm" / jobFile), *args], cwd=tmpPath, env=env, check=True,
                    capture_output=True)
     lines = (tmpPath / "commands.log").read_text().splitlines()
@@ -106,4 +109,24 @@ def test_musicpile_seed_field_sets_the_seed_and_the_run_name(tmp_path):
     assert recordedCommands(tmp_path, "finetuneMusicPile.sbatch", ["adamw,4e-4,full,1", "sam,1e-3,64,2"]) == [
         f"python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 4e-4 --seed 1 --run-name musicpile/adamw_full_lr4e-4_seed1 {MUSICPILE_DATA}",
         f"python -m scripts.train --model checkpoints/olmo-60m-sam --lr 1e-3 --lora-rank 64 --seed 2 --run-name musicpile/sam_lora64_lr1e-3_seed2 {MUSICPILE_DATA}"]
+
+
+def test_long_finetune_150m_starcoder_builds_the_repeated_file_then_trains_on_it(tmp_path):
+    commands = recordedCommands(tmp_path, "finetuneLong.sbatch", ["sam,1e-4", "adamw,2e-3,64"], modelSize="150m",
+                                extraEnv={"TASK": "starcoder", "EPOCHS": "4"})
+    assert "data/starcoder_train.npy" in commands[0] and "data/starcoder_train_x4.npy" in commands[0]
+    assert commands[1:] == [
+        "python -m scripts.train --model checkpoints/olmo-150m-sam --lr 1e-4 --run-name long/starcoder_150m_x4/sam_full_lr1e-4 "
+        f"--train-data data/starcoder_train_x4.npy {EVAL_DATA}",
+        "python -m scripts.train --model checkpoints/olmo-150m-adamw --lr 2e-3 --lora-rank 64 "
+        f"--run-name long/starcoder_150m_x4/adamw_lora64_lr2e-3 --train-data data/starcoder_train_x4.npy {EVAL_DATA}"]
+    assert (tmp_path / "results" / "long" / "starcoder_150m_x4").is_dir()
+
+
+def test_long_finetune_musicpile_reuses_an_existing_repeated_file(tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "musicpile_train_x4.npy").write_text("")  # already built by an earlier job
+    assert recordedCommands(tmp_path, "finetuneLong.sbatch", ["adamw,5e-5"], extraEnv={"TASK": "musicpile"}) == [
+        "python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 5e-5 --run-name long/musicpile_60m_x4/adamw_full_lr5e-5 "
+        "--train-data data/musicpile_train_x4.npy --eval-data data/dclm_heldout.npy data/musicpile_val.npy"]
 

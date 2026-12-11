@@ -1,0 +1,55 @@
+#!/bin/bash
+# AI generated slurm job for longer finetunes over repeated data
+# GPU job: longer fine-tuning, EPOCHS passes over the same 10M-token training set, several runs in order on one A100.
+# Why: at 10M tokens (Watts et al.'s length, ~150 steps), raising the learning rate on MusicPile and at 150M makes a
+# run learn less before its forgetting turns positive, so the matched-loss comparison never reaches the damage
+# regime. More steps let a run keep learning at a lower rate while damage accumulates.
+# Why repeat the data instead of new tokens: no new data preparation, and the same rows as the 10M-token runs.
+# Muennighoff et al. 2023 ("Scaling Data-Constrained Language Models") find up to ~4 epochs of repeated data
+# nearly as useful as unique data, so the default is 4.
+#   sbatch --export=ALL,TASK=starcoder,MODEL_SIZE=150m scripts/slurm/finetuneLong.sbatch sam,1e-4 adamw,1e-4 sam,1e-3,64
+#   sbatch --export=ALL,TASK=musicpile scripts/slurm/finetuneLong.sbatch sam,5e-5 adamw,5e-5
+# Each argument is one run, BASE,LR[,RANK] (RANK "full" or left out = full fine-tuning). Settings otherwise as the
+# 10M-token runs (scripts/train.py defaults); the cosine schedule spans all EPOCHS passes, because scripts/train.py
+# sizes it from the number of training rows.
+# The first job of a task builds data/<task>_train_x<EPOCHS>.npy: the training rows repeated EPOCHS times, so every
+# row is seen exactly EPOCHS times, in an order shuffled across passes by scripts/train.py.
+# Results go to results/long/<task>_<size>_x<EPOCHS>/, a subfolder, so no 10M-token analysis (which reads only its
+# own folder, non-recursively) picks them up. Analyse with scripts/matchedLoss.py (StarCoder) or
+# scripts/matchedLossMusicPile.py (MusicPile) on that folder, after copying in the matching base_eval_<base>.json.
+#SBATCH --job-name=finetune-long
+#SBATCH --account=csci_ga_3033-134-2026fa
+#SBATCH --partition=c12m85-a100-1  # A100 40GB
+#SBATCH --gres=gpu:1
+#SBATCH --no-requeue               # ignored for boot failures on this cluster: use sbatch --deadline to cap retries
+#SBATCH --time=02:30:00            # per run at 4 epochs: ~21 min at 150M, ~11 min at 60M (eval ~9 / ~4.5 min of that)
+#SBATCH --output=slurm-%x-%j.out
+
+set -uo pipefail  # no -e: one failed run shouldn't stop the rest of the batch
+RUN_IN_ENV="bash scripts/slurm/run_in_env.sh"
+TASK=${TASK:?set TASK=starcoder or TASK=musicpile with sbatch --export=ALL,TASK=...}
+SIZE=${MODEL_SIZE:-60m}
+EPOCHS=${EPOCHS:-4}
+TRAIN_DATA="data/${TASK}_train_x${EPOCHS}.npy"
+FOLDER="long/${TASK}_${SIZE}_x${EPOCHS}"
+mkdir -p "results/$FOLDER"
+nvidia-smi
+
+if [ ! -f "$TRAIN_DATA" ]; then
+    $RUN_IN_ENV python -c "import numpy as np; rows = np.load('data/${TASK}_train.npy'); np.save('$TRAIN_DATA', np.concatenate([rows] * $EPOCHS))"
+fi
+
+for RUN in "$@"; do
+    IFS=',' read -r BASE LR RANK <<< "$RUN"  # split "sam,1e-3,64" into its fields
+    if [ -z "${RANK:-}" ] || [ "$RANK" = "full" ]; then
+        NAME="$FOLDER/${BASE}_full_lr${LR}"
+        LORA_ARGS=""
+    else
+        NAME="$FOLDER/${BASE}_lora${RANK}_lr${LR}"
+        LORA_ARGS="--lora-rank $RANK"
+    fi
+    echo "=== run $NAME"
+    $RUN_IN_ENV python -m scripts.train --model checkpoints/olmo-$SIZE-$BASE --lr $LR $LORA_ARGS --run-name $NAME \
+        --train-data $TRAIN_DATA --eval-data data/dclm_heldout.npy data/${TASK}_val.npy \
+        || echo "!!! run $NAME failed; continuing with the rest"
+done
