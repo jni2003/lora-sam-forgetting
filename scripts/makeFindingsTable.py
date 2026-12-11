@@ -22,7 +22,9 @@ from pathlib import Path
 from scripts.plotGapVsForgetting import loadLossMatchedPairs
 
 LONG = "results/long"
-ROWS = [  # (setting, method, matched-loss JSON, fingerprint JSON or None, holds borrowed 10M 2e-5 run, verdict, decision-log entries)
+# (setting, method, matched-loss JSON or None, fingerprint JSON or None, holds borrowed 10M 2e-5 run, verdict,
+# decision-log entries). The rank sweep has no matched-loss JSON: scripts/matchedLoss.py builds frontiers for r8 and r64 only.
+ROWS = [
     ("60M StarCoder, 10M tokens", "full", "results/matchedLoss.json", "results/fingerprintSamVsAdamw.json", False,
      "SAM advantage at the aggressive end: fair gap ~+0.09 at 2.02 (steep AdamW segment); same-rate 3e-4 +0.172 over 4 seeds",
      "2026-12-04 Curvature comparison figure (fair-gap note); 2026-12-04 Seeds 2–3; 2026-12-10 Fingerprint result"),
@@ -77,6 +79,14 @@ ROWS = [  # (setting, method, matched-loss JSON, fingerprint JSON or None, holds
      f"{LONG}/starcoder_60m_fresh100m/fingerprintSamVsAdamw.json", True,
      "Within threshold at 1e-4 (+0.04 to +0.09); +0.164 at 2e-4, which supports 'tracks damage'; every pair damage-shaped; 2 seeds",
      "2026-12-11 Length results complete; Overnight add-ons read"),
+    ("60M StarCoder, 140M tokens", "full", f"{LONG}/starcoder_60m_fresh140m/matchedLoss.json",
+     f"{LONG}/starcoder_60m_fresh140m/fingerprintSamVsAdamw.json", True,
+     ("Shrinking-share test: unclear (both pairs below the 100M gaps, by 0.006 and 0.013 < 0.02); damage-shaped; "
+      "one seed. Matched loss +0.038 to -0.021 on two-point steep frontiers, so quote the same-rate pairs"),
+     "2026-12-11 Shrinking share read"),
+    *[("60M StarCoder, 10M tokens (rank sweep)", method, None, f"{LONG}/starcoder_60m_rank10m/fingerprintSamVsAdamw.json",
+       False, "Rank sweep: same line (r16 / r32 / r128 residuals within 0.014 of the 10M reference line)",
+       "2026-12-11 LoRA rank sweep read") for method in ("LoRA r16", "LoRA r32", "LoRA r128")],
     ("150M StarCoder, 40M tokens", "full", f"{LONG}/starcoder_150m_fresh40m/matchedLoss.json",
      f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
      "SAM advantage, range +0.12 to +0.15, damage-shaped (one seed)",
@@ -88,6 +98,8 @@ ROWS = [  # (setting, method, matched-loss JSON, fingerprint JSON or None, holds
 
 
 def describeDamageRegimeMatch(matchedLossPath, method): # text: largest AdamW-minus-SAM gap among matched points with both forgettings > 0
+    if matchedLossPath is None:
+        return "not run"
     comparisons = json.loads(Path(matchedLossPath).read_text())["comparisons"]
     samName, adamwName = f"sam {method}", f"adamw {method}"
     comparison = next(entry for entry in comparisons if entry["a"] == samName and entry["b"] == adamwName)

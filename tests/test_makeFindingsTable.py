@@ -22,13 +22,14 @@ def test_largest_gap_counts_only_points_where_both_bases_forget(tmp_path):
     assert describeDamageRegimeMatch(path, "full") == "+0.150 at 1.750 (2 matched points with both > 0)"
 
 
-def test_missing_overlap_and_offset_only_are_told_apart(tmp_path):
+def test_missing_overlap_offset_only_and_no_analysis_are_told_apart(tmp_path):
     noOverlap, offsetOnly = tmp_path / "noOverlap.json", tmp_path / "offsetOnly.json"
     writeMatchedLoss(noOverlap, [])
     writeMatchedLoss(offsetOnly, [(2.0, -0.10, 0.05)])
 
     assert describeDamageRegimeMatch(noOverlap, "full") == "none (frontiers don't overlap)"
     assert describeDamageRegimeMatch(offsetOnly, "full") == "none with both > 0"
+    assert describeDamageRegimeMatch(None, "LoRA r16") == "not run"  # rank sweep: no matched-loss frontiers
 
 
 def test_same_rate_pairs_are_filtered_by_method(tmp_path):
