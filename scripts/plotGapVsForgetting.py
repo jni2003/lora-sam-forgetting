@@ -42,6 +42,7 @@ SOURCES = [
     ("60M", "140M tokens", "P", "results/long/starcoder_60m_fresh140m/fingerprintSamVsAdamw.json", True, None),
     ("150M", "10M tokens", "o", "results/150m/fingerprintSamVsAdamw.json", False, None),
     ("150M", "40M tokens", "s", "results/long/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True, None),
+    ("150M", "100M tokens", "D", "results/long/starcoder_150m_fresh100m/fingerprintSamVsAdamw.json", True, None),
 ]
 
 

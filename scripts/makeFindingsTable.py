@@ -91,6 +91,11 @@ ROWS = [
      f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
      "SAM advantage, range +0.12 to +0.15, damage-shaped (one seed)",
      "2026-12-11 Overnight add-ons read"),
+    ("150M StarCoder, 100M tokens", "full", f"{LONG}/starcoder_150m_fresh100m/matchedLoss.json",
+     f"{LONG}/starcoder_150m_fresh100m/fingerprintSamVsAdamw.json", True,
+     ("SAM advantage at 2e-4, +0.13 to +0.19 (same-rate pair to matched point on a steep two-point frontier); "
+      "shrinking-share test: unclear (1e-4 pair 0.018 below the 40M gap, margin 0.02); damage-shaped; one seed"),
+     "2026-12-11 150M 100M read"),
     ("60M MusicPile, 40M tokens", "full", f"{LONG}/musicpile_60m_fresh40m/matchedLoss.json", None, False,
      "Never reaches the damage regime at matched loss (5e-5 to 5e-4)",
      "2026-12-11 MusicPile 40M fresh tokens; Overnight add-ons read"),
