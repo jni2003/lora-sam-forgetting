@@ -1,0 +1,157 @@
+{
+ "resultsDir": "/private/tmp/claude-501/s/481880261613/scratchpad/fpslice",
+ "maxLossMismatch": 0.025,
+ "doesMethodTransfer": true,
+ "damageHighLr": {
+  "sam": 0.0002,
+  "adamw": 0.0002
+ },
+ "checks": [
+  {
+   "base": "sam",
+   "check": "offset profile 3e-6 vs 3e-5 correlation",
+   "value": 0.9763442551590784,
+   "passes": true
+  },
+  {
+   "base": "sam",
+   "check": "offset vs damage profile correlation",
+   "value": 0.29279215551237947,
+   "passes": true
+  },
+  {
+   "base": "sam",
+   "check": "DCLM constant 3e-5: |offset-attributable - measured|",
+   "value": 0.0006865522638170862,
+   "measured": -0.30842395782470705,
+   "offsetAttributable": -0.30773740556088997,
+   "passes": true
+  },
+  {
+   "base": "sam",
+   "check": "full 2e-5: |offset-attributable - measured|",
+   "value": 0.023279150903038587,
+   "measured": -0.19096457958221436,
+   "offsetAttributable": -0.21424373048525294,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "offset profile 3e-6 vs 3e-5 correlation",
+   "value": 0.9773984513076894,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "offset vs damage profile correlation",
+   "value": 0.17278599296639116,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "DCLM constant 3e-5: |offset-attributable - measured|",
+   "value": 0.00951428710394453,
+   "measured": -0.3267033934593201,
+   "offsetAttributable": -0.3362176805632646,
+   "passes": true
+  },
+  {
+   "base": "adamw",
+   "check": "full 2e-5: |offset-attributable - measured|",
+   "value": 0.04354240225854669,
+   "measured": -0.21128442287445068,
+   "offsetAttributable": -0.25482682513299737,
+   "passes": true
+  }
+ ],
+ "runs": [
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 2e-05,
+   "fineTuneLoss": 2.3062937259674072,
+   "forgetting": -0.21128442287445068,
+   "offsetAttributable": -0.25482682513299737,
+   "low": -0.2678467330101114,
+   "high": -0.24394447651766252,
+   "offsetCoefficient": 0.7812238467967874,
+   "damageCoefficient": 0.1179869922663518,
+   "damagePart": 0.04354240225854669
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 2e-05,
+   "fineTuneLoss": 2.3385655879974365,
+   "forgetting": -0.19096457958221436,
+   "offsetAttributable": -0.21424373048525294,
+   "low": -0.22999440842032076,
+   "high": -0.20192270756303393,
+   "offsetCoefficient": 0.7305835782959907,
+   "damageCoefficient": 0.03627795309881706,
+   "damagePart": 0.023279150903038587
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 1.7704136371612549,
+   "forgetting": 0.3692158222198486,
+   "offsetAttributable": -0.2548268251329973,
+   "low": -0.2678467330101115,
+   "high": -0.2439444765176626,
+   "offsetCoefficient": 0.7812238467967871,
+   "damageCoefficient": 1.117986992266352,
+   "damagePart": 0.624042647352846
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 1.7728511095046997,
+   "forgetting": 0.2344974160194397,
+   "offsetAttributable": -0.21424373048525294,
+   "low": -0.22999440842032065,
+   "high": -0.20192270756303396,
+   "offsetCoefficient": 0.7305835782959907,
+   "damageCoefficient": 1.0362779530988175,
+   "damagePart": 0.44874114650469266
+  }
+ ],
+ "pairs": [
+  {
+   "method": "full",
+   "lr": 2e-05,
+   "samFineTuneLoss": 2.3385655879974365,
+   "adamwFineTuneLoss": 2.3062937259674072,
+   "isLossMatched": false,
+   "gap": -0.020319843292236323,
+   "gapLow": -0.02159973573684692,
+   "gapHigh": -0.019022196471691132,
+   "offsetPart": -0.04058309464774443,
+   "offsetPartLow": -0.04523254936717627,
+   "offsetPartHigh": -0.03456825852927596,
+   "damagePart": 0.020263251355508105,
+   "damagePartLow": 0.014140515705213061,
+   "damagePartHigh": 0.02484254471113717,
+   "verdict": null
+  },
+  {
+   "method": "full",
+   "lr": 0.0002,
+   "samFineTuneLoss": 1.7728511095046997,
+   "adamwFineTuneLoss": 1.7704136371612549,
+   "isLossMatched": true,
+   "gap": 0.13471840620040892,
+   "gapLow": 0.13316471564769747,
+   "gapHigh": 0.13632187604904175,
+   "offsetPart": -0.04058309464774437,
+   "offsetPartLow": -0.0452325493671763,
+   "offsetPartHigh": -0.03456825852927571,
+   "damagePart": 0.17530150084815332,
+   "damagePartLow": 0.16904712999950192,
+   "damagePartHigh": 0.18024716558666307,
+   "verdict": "damage"
+  }
+ ]
+}
