@@ -135,3 +135,10 @@ def test_long_finetune_musicpile_reuses_an_existing_repeated_file(tmp_path):
         "python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 5e-5 --run-name long/musicpile_60m_x4/adamw_full_lr5e-5 "
         "--train-data data/musicpile_train_x4.npy --eval-data data/dclm_heldout.npy data/musicpile_val.npy"]
 
+
+
+def test_long_finetune_on_fresh_data_trains_on_that_folder_without_building(tmp_path):
+    assert recordedCommands(tmp_path, "finetuneLong.sbatch", ["sam,1e-4"], extraEnv={"TASK": "starcoder", "DATA": "fresh40m"}) == [
+        "python -m scripts.train --model checkpoints/olmo-60m-sam --lr 1e-4 --run-name long/starcoder_60m_fresh40m/sam_full_lr1e-4 "
+        f"--train-data data/fresh40m/starcoder_train.npy {EVAL_DATA}"]
+    assert (tmp_path / "results" / "long" / "starcoder_60m_fresh40m").is_dir()

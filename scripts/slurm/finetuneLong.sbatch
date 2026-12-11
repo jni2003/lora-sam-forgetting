@@ -9,6 +9,11 @@
 # nearly as useful as unique data, so the default is 4.
 #   sbatch --export=ALL,TASK=starcoder,MODEL_SIZE=150m scripts/slurm/finetuneLong.sbatch sam,1e-4 adamw,1e-4 sam,1e-3,64
 #   sbatch --export=ALL,TASK=musicpile scripts/slurm/finetuneLong.sbatch sam,5e-5 adamw,5e-5
+#   sbatch --export=ALL,TASK=starcoder,DATA=fresh40m scripts/slurm/finetuneLong.sbatch sam,1e-4 adamw,1e-4
+# DATA (optional) trains instead on unrepeated data in data/<DATA>/<task>_train.npy, built beforehand (e.g. by
+# scripts/make_starcoder.py --train-tokens 40000000 --out-dir data/fresh40m); results go to
+# results/long/<task>_<size>_<DATA>/. Same token count as 4 epochs, no repetition: the control that tells longer
+# training apart from repeating the data.
 # Each argument is one run, BASE,LR[,RANK] (RANK "full" or left out = full fine-tuning). Settings otherwise as the
 # 10M-token runs (scripts/train.py defaults); the cosine schedule spans all EPOCHS passes, because scripts/train.py
 # sizes it from the number of training rows.
@@ -30,12 +35,17 @@ RUN_IN_ENV="bash scripts/slurm/run_in_env.sh"
 TASK=${TASK:?set TASK=starcoder or TASK=musicpile with sbatch --export=ALL,TASK=...}
 SIZE=${MODEL_SIZE:-60m}
 EPOCHS=${EPOCHS:-4}
-TRAIN_DATA="data/${TASK}_train_x${EPOCHS}.npy"
-FOLDER="long/${TASK}_${SIZE}_x${EPOCHS}"
+if [ -n "${DATA:-}" ]; then
+    TRAIN_DATA="data/${DATA}/${TASK}_train.npy"  # unrepeated longer data, built beforehand
+    FOLDER="long/${TASK}_${SIZE}_${DATA}"
+else
+    TRAIN_DATA="data/${TASK}_train_x${EPOCHS}.npy"
+    FOLDER="long/${TASK}_${SIZE}_x${EPOCHS}"
+fi
 mkdir -p "results/$FOLDER"
 nvidia-smi
 
-if [ ! -f "$TRAIN_DATA" ]; then
+if [ -z "${DATA:-}" ] && [ ! -f "$TRAIN_DATA" ]; then
     # Write under a per-job name, then rename: two jobs of one task can start together, and a rename is atomic,
     # so neither ever loads a file the other is still writing.
     PARTIAL="${TRAIN_DATA%.npy}.partial-${SLURM_JOB_ID:-local}.npy"
