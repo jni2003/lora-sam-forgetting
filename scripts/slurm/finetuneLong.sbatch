@@ -39,7 +39,7 @@ if [ ! -f "$TRAIN_DATA" ]; then
     # Write under a per-job name, then rename: two jobs of one task can start together, and a rename is atomic,
     # so neither ever loads a file the other is still writing.
     PARTIAL="${TRAIN_DATA%.npy}.partial-${SLURM_JOB_ID:-local}.npy"
-    $RUN_IN_ENV python -c "import numpy as np; rows = np.load('data/${TASK}_train.npy'); np.save('$PARTIAL', np.concatenate([rows] * $EPOCHS))" \
+    $RUN_IN_ENV python -m scripts.repeatTrainData --input data/${TASK}_train.npy --epochs $EPOCHS --out $PARTIAL \
         && mv "$PARTIAL" "$TRAIN_DATA"
 fi
 
