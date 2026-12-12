@@ -116,6 +116,12 @@ ROWS = [
      ("SAM advantage from same-rate pairs (+0.066, +0.105; SAM learns more in both); no damage-regime matched point; "
       "AdamW's lowest LoRA loss stays above SAM's (1.896 vs 1.889); damage-shaped; one seed"),
      "2026-12-11 Reads: 150M LoRA r64 on 40M (74229), ...; 2026-12-12 Read: 150M LoRA r64 1.5e-3"),
+    ("150M StarCoder, 40M tokens", "LoRA r128", f"{LONG}/starcoder_150m_fresh40m/matchedLossByRank.json",
+     f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
+     ("SAM advantage from same-rate pairs (+0.083 at 1e-3, +0.130 at 1.5e-3; SAM learns more in both); no "
+      "damage-regime matched point; AdamW's lowest r128 loss stays above SAM's (1.870 vs 1.863); within ~0.02 of r64 "
+      "at similar AdamW forgetting (descriptive); damage-shaped; one seed"),
+     "2026-12-13 Reads: 150M stability edge, 150M r128 on 40M, LoRA intruder counts"),
     ("150M StarCoder, 100M tokens", "full", f"{LONG}/starcoder_150m_fresh100m/matchedLoss.json",
      f"{LONG}/starcoder_150m_fresh100m/fingerprintSamVsAdamw.json", True,
      ("SAM advantage at 2e-4, +0.13 to +0.19 (same-rate pair to matched point on a steep two-point frontier); "
