@@ -58,20 +58,40 @@ The central hypothesis linked forgetting to curvature along each intruder, but i
 
 ### Experiments
 
-60M SAM/AdamW pair from Watts et al., fine-tuned on 10M tokens of StarCoder Python. Forgetting = change in held-out DCLM loss.
+60M SAM/AdamW pair from Watts et al., fine-tuned on 10M tokens of StarCoder Python.
+Forgetting = change in held-out DCLM loss.
 
-![Forgetting vs fine-tuning loss](results/forgetting_panels.png)
+#### 1. Forgetting after finetuning: SAM vs AdamW pretrained models (Nov 16)
+
+![Forgetting vs finetuning loss](results/forgetting_panels.png)
 
 Higher = more forgetting (increase in held-out DCLM loss). Runs are compared at equal StarCoder loss, so less forgetting can't come from learning less.
 - **Full finetuning:** SAM forgets less than AdamW at every learning rate (1e-4 to 8e-4), reproducing Watts et al.
 - **LoRA rank 8:** SAM forgets only slightly less (0.02–0.03, reproduced on a second seed); rank 8 learns much less than full finetuning.
 - **LoRA rank 64:** SAM forgets clearly less (0.07–0.14) and forms about half as many intruder dimensions at learning rate 2e-3. AdamW diverged at learning rate 3e-3 where SAM trained normally.
-- **Not yet tested:** curvature along intruders (whether the remaining intruders sit in flatter directions).
+
+##### Are the gaps bigger than seed noise? (Dec 4)
+
+##### Does the SAM pretrained model still forget less on the 150M model and on another task (MusicPile)? (Dec 10)
+
+##### Does the SAM pretraining advantage for forgetting grow with longer finetuning or higher LoRA rank? (Dec 11)
+
+#### 2. Intruder Counts (Nov 16)
 
 **Forgetting vs intruder counts**
 ![Forgetting vs intruder count](results/intruders_vs_forgetting.png)
 
 For each finetuning method, runs with more intruders forget more, but intruder count doesn't predict forgetting across methods.
+
+With LoRA Rank 64, SAM forms about half as many intruder dimensions at learning rate 2e-3.
+
+##### Does LoRA still form fewer intruders on the SAM pretrained model at 150M? (Dec 10)
+
+#### 3. Curvature along intruders and the whole update (Nov 26)
+
+#### 4. Removing Intruders (Dec 4)
+
+#### 5. Negative forgetting at low learning rates (Dec 4)
 
 Result files are in [`results/`](results/): one JSON/run, base model evaluations, and intruder counts (`intruders.json`).
 
