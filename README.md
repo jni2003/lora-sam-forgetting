@@ -32,18 +32,21 @@ The forgetting caused by an intruder dimension grows with the curvature of the p
 ### Main Findings
 
 1. **SAM pretraining reduces forgetting after LoRA, extending Watts et al.'s full finetuning result to adapters (which they leave as an open question).**
-    - with LoRA Rank 64 at equal finetuning loss, the 60M SAM pretrained model forgets about 0.14 nats less than the AdamW pretrained model.
+    - with LoRA Rank 64 at the same learning rate, the 60M SAM pretrained model forgets about 0.14 nats less than the AdamW pretrained model while also learning slightly more.
     - the SAM pretraining advantage grows with how much a finetuning run forgets
     - at LoRA Rank 8 which forgets little, the advantage is small
-2. **SAM pretraining leads to fewer intruder dimensions in LoRA. This effect shrinks at the larger model.**
-    - on Watts et al.'s 60M model, LoRA Rank 64 forms roughly half the intruders on the SAM pretrained model vs the AdamW pretrained one.
-    - on their 150M model, it forms only slightly fewer intruders on the SAM pretrained model vs the AdamW pretrained one.
+    - on the 150M model, the SAM pretrained model also forgets less than the AdamW pretrained model after LoRA Rank 64 while learning slightly more.
+2. **SAM pretraining leads to fewer intruder dimensions in LoRA. This effect fades with longer training and at the larger model.**
+    - on the 60M model, short LoRA Rank 64 runs form roughly half or less the number of intruders on the SAM pretrained model vs the AdamW pretrained one.
+      - as training gets longer, both pretrained models form about as many intruders (even where the SAM pretrained model forgets less than the AdamW pretrained model).
+    - on the 150M model, LoRA Rank 64 forms only slightly fewer intruders on the SAM pretrained model vs the AdamW pretrained one.
     - at LoRA Rank 8, both pretrained models get roughly the same number of intruders
 3. **On the SAM pretrained model, LoRA's intruders sit in flatter directions of the pretraining loss by the same factor as the rest of that model. They neither escape SAM's flattening nor get extra flattening.**
     - on the 60M model, curvature of the pretraining loss along LoRA's intruders is 2-3 times lower on the SAM pretrained model vs the AdamW pretrained one.
       - random directions are about 2.4 times flatter on the SAM pretrained model than on the AdamW pretrained one, in range of that 2-3 times for intruders.
 4. **SAM pretraining reduces forgetting through lower curvature along the whole finetuning update, not through intruders.**
-    - on the 60M model, removing every intruder from a finetuned model changes forgetting by at most 0.005 nats on both pretrained models. 
+    - on the 60M model, removing every intruder from a finetuned model changes forgetting by at most 0.005 nats on both pretrained models with full finetuning or LoRA Rank 64.
+      - at Rank 8, removing intruders lowers forgetting but only by undoing learning (just finetuning less with a lower learning rate forgets even less for the same amount learned).
     - finetuning changes the SAM pretrained model's weights by more than the AdamW pretrained model's, but along directions where curvature of the pretraining loss is 2-6 times lower, so the pretraining loss rises less. 
 
 **Response to Central Hypothesis:**
