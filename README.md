@@ -61,7 +61,25 @@ The central hypothesis linked forgetting to curvature along each intruder, but i
 60M SAM/AdamW pair from Watts et al., fine-tuned on 10M tokens of StarCoder Python.
 Forgetting = change in held-out DCLM loss.
 
-#### 1. Forgetting after finetuning: SAM vs AdamW pretrained models (Nov 16)
+#### 1. Negative forgetting at low learning rates (Dec 4)
+
+At low learning rates, finetuning on code lowers held-out DCLM loss, so forgetting comes out negative. 
+
+My converted models give the same outputs as the original OLMo code. Identical loss on a real checkpoint, and logits within 1e-4 on a random model ([`tests/test_convert.py`](tests/test_convert.py)), so it's not a conversion bug.
+
+To then check for a learning rate cooldown, each pretrained model was trained further on DCLM at constant learning rates 3e-5 and 3e-6. Each weight group of those runs then copied back into the pretrained model on its own in the following figure:
+
+![Change in DCLM loss by weight group](results/offsetLocation.png)
+
+- Both rates lower DCLM loss by about 0.3 nats. 3e-5 is the checkpoints' final pretraining rate, so it adds no further decay, which means this isn't a cooldown.
+- For LR 3e-6, the drop comes from a tiny change (about 0.3%) in the attention and MLP weights. 
+- The drop is about the same for both pretrained models
+
+So the released checkpoints can still improve on DCLM, and finetuning on code picks up part of that improvement. At low learning rates, this improvement is more than the increase in DCLM loss that learning code causes, so DCLM loss goes down overall and forgetting comes out negative. 
+
+This doesn't favor either pretrained model since the drop is about the same size for both, but it does make some comparisons ambiguous when both models' forgetting is negative. A lower number could mean learning code raised DCLM loss less, or just that more of the 0.3-nat improvement was picked up. 
+
+#### 2. Forgetting after finetuning: SAM vs AdamW pretrained models (Nov 16)
 
 ![Forgetting vs finetuning loss](results/forgetting_panels.png)
 
@@ -72,11 +90,20 @@ Higher = more forgetting (increase in held-out DCLM loss). Runs are compared at 
 
 ##### Are the gaps bigger than seed noise? (Dec 4)
 
+To see if the recorded gaps were just seed noise, I ran two more seeds at on learning rate each for full finetuning and LoRA Rank 64.
+
+| setting | SAM-pretrained forgetting | AdamW-pretrained forgetting | gap |
+|---|---|---|---|
+| full finetuning, lr 3e-4 | 0.093 ± 0.003 | 0.265 ± 0.009 | 0.172 |
+| LoRA rank 64, lr 2e-3 | 0.042 ± 0.007 | 0.177 ± 0.010 | 0.135 |
+
+Mean +/- std dev over 4 seeds. The gaps are 15-20 times the seed-to-seed spread. The SAM-pretrained model also reaches slightly lower finetuning loss in both settings, so it's not forgetting less by learning less.
+
 ##### Does the SAM pretrained model still forget less on the 150M model and on another task (MusicPile)? (Dec 10)
 
 ##### Does the SAM pretraining advantage for forgetting grow with longer finetuning or higher LoRA rank? (Dec 11)
 
-#### 2. Intruder Counts (Nov 16)
+#### 3. Intruder Counts (Nov 16)
 
 **Forgetting vs intruder counts**
 ![Forgetting vs intruder count](results/intruders_vs_forgetting.png)
@@ -87,11 +114,9 @@ With LoRA Rank 64, SAM forms about half as many intruder dimensions at learning 
 
 ##### Does LoRA still form fewer intruders on the SAM pretrained model at 150M? (Dec 10)
 
-#### 3. Curvature along intruders and the whole update (Nov 26)
+#### 4. Curvature along intruders and the whole update (Nov 26)
 
-#### 4. Removing Intruders (Dec 4)
-
-#### 5. Negative forgetting at low learning rates (Dec 4)
+#### 5. Removing Intruders (Dec 4)
 
 Result files are in [`results/`](results/): one JSON/run, base model evaluations, and intruder counts (`intruders.json`).
 
