@@ -74,6 +74,7 @@ To then check for a learning rate cooldown, each pretrained model was trained fu
 
 ![Change in DCLM loss by weight group](results/offsetLocation.png)
 
+Each bar is the change in held out DCLM loss when a weight group from the DCLM trained model is copied into the pretrained model, with everything else left as it was. "All" copies each weight. Below zero means lower DCLM loss. Left panel: training at learning rate 3e-5. Right panel: training at learning rate 3e-6. The attention/ML label shows how much those weights changed.
 - Both rates lower DCLM loss by about 0.3 nats. 3e-5 is the checkpoints' final pretraining rate, so it adds no further decay, which means this isn't a cooldown.
 - For LR 3e-6, the drop comes from a tiny change (about 0.3%) in the attention and MLP weights. 
 - The drop is about the same for both pretrained models
@@ -86,10 +87,11 @@ This doesn't favor either pretrained model since the drop is about the same size
 
 ![Forgetting vs finetuning loss](results/forgetting_panels.png)
 
-Higher = more forgetting (increase in held-out DCLM loss). Runs are compared at equal StarCoder loss, so less forgetting can't come from learning less.
-- **Full finetuning:** SAM forgets less than AdamW at every learning rate (1e-4 to 8e-4), reproducing Watts et al.
-- **LoRA rank 8:** SAM forgets only slightly less (0.02–0.03, reproduced on a second seed); rank 8 learns much less than full finetuning.
-- **LoRA rank 64:** SAM forgets clearly less (0.07–0.14) and forms about half as many intruder dimensions at learning rate 2e-3. AdamW diverged at learning rate 3e-3 where SAM trained normally.
+Each point is one run, labeled with its learning rate. Repeated seeds are averaged. Higher = more forgetting (increase in held-out DCLM loss). Further left = more learned (lower StarCoder loss). At the same finetuning loss, the lower curve forgets less for the same amount learned, so its smaller forgetting can't come from learning less.
+- **Full finetuning:** the SAM pretrained model forgets less than the AdamW pretrained model at every learning rate (1e-4 to 8e-4) with the gap widening with the learning rate, reproducing Watts et al.
+  - below 1e-4, both forget a negative amount and about equally. 
+- **LoRA rank 8:** the SAM pretrained model forgets only slightly less (0.01–0.03, reproduced on a second seed) than the AdamW pretrained model; Rank 8 learns less and forgets less than Rank 64 or full finetuning matching Biderman et al.'s "LoRA Learns Less and Forgets Less". The SAM pretraining advantage grows with how much a run forgets, so with this little forgetting, the advantage is small too.
+- **LoRA rank 64:** at learning rate 2e-3, the SAM pretrained model forgets 0.14 nats less than the AdamW pretrained model while learning slightly more. At 1e-3 the gap is 0.07, but both models' forgetting is negative there. So part of that gap may be the two models picking up different amounts of the DCLM improvement the checkpoints still had left, not learning code costing less.
 
 ##### Are the gaps bigger than seed noise? (Dec 4)
 
