@@ -1,0 +1,164 @@
+{
+ "settings": {
+  "rows": 8,
+  "rowsPerChunk": 1,
+  "data": "data/dclm_heldout.npy",
+  "minutes": 0.9598546107610066,
+  "peakGpuMemoryGB": 5.534367744
+ },
+ "runs": {
+  "adamw_lora64_lr1e-3_seed1": {
+   "base": "adamw",
+   "measuredForgetting": 0.21167588233947754,
+   "numChangedTensors": 56,
+   "wholeUpdate": {
+    "updateNorm": 31.54001807427599,
+    "kappa": 0.0014753390439792384,
+    "gradientTerm": -0.542239747941494,
+    "halfDHd": 0.7338135316967964,
+    "predictedChange": 0.19157378375530243,
+    "exactChangeOnRows": 0.21825408935546875,
+    "finiteDifferenceDHd": {
+     "0.1": 1.44217312335968,
+     "0.03": 1.4553798569573297
+    },
+    "dHd": 1.4676270633935928
+   },
+   "attentionAndMlpOnly": {
+    "updateNorm": 31.54001807427599,
+    "kappa": 0.0014753390439792384,
+    "gradientTerm": -0.542239747941494,
+    "halfDHd": 0.7338135316967964,
+    "predictedChange": 0.19157378375530243,
+    "exactChangeOnRows": 0.21825408935546875,
+    "finiteDifferenceDHd": {
+     "0.1": 1.44217312335968,
+     "0.03": 1.4553798569573297
+    },
+    "dHd": 1.4676270633935928
+   },
+   "byGroup": {
+    "attentionAndMlp": {
+     "updateNorm": 31.54001807427599,
+     "gradientTerm": -0.542239747941494,
+     "exactChangeOnRows": 0.21825408935546875
+    }
+   }
+  },
+  "adamw_lora64_lr2e-3_seed1": {
+   "base": "adamw",
+   "measuredForgetting": 0.43431591987609863,
+   "numChangedTensors": 56,
+   "wholeUpdate": {
+    "updateNorm": 45.941403777144565,
+    "kappa": 0.0012306897618792776,
+    "gradientTerm": -0.6512699592858553,
+    "halfDHd": 1.2987546473741531,
+    "predictedChange": 0.6474846880882978,
+    "exactChangeOnRows": 0.42864149808883667,
+    "finiteDifferenceDHd": {
+     "0.1": 2.5575816631317134,
+     "0.03": 2.548330359988743
+    },
+    "dHd": 2.5975092947483063
+   },
+   "attentionAndMlpOnly": {
+    "updateNorm": 45.941403777144565,
+    "kappa": 0.0012306897618792776,
+    "gradientTerm": -0.6512699592858553,
+    "halfDHd": 1.2987546473741531,
+    "predictedChange": 0.6474846880882978,
+    "exactChangeOnRows": 0.42864149808883667,
+    "finiteDifferenceDHd": {
+     "0.1": 2.5575816631317134,
+     "0.03": 2.548330359988743
+    },
+    "dHd": 2.5975092947483063
+   },
+   "byGroup": {
+    "attentionAndMlp": {
+     "updateNorm": 45.941403777144565,
+     "gradientTerm": -0.6512699592858553,
+     "exactChangeOnRows": 0.42864149808883667
+    }
+   }
+  },
+  "sam_lora64_lr1e-3_seed1": {
+   "base": "sam",
+   "measuredForgetting": 0.12952566146850586,
+   "numChangedTensors": 56,
+   "wholeUpdate": {
+    "updateNorm": 37.6245837806416,
+    "kappa": 0.000680912922053486,
+    "gradientTerm": -0.5172604154795408,
+    "halfDHd": 0.48195333406329155,
+    "predictedChange": -0.035307081416249275,
+    "exactChangeOnRows": 0.12945908308029175,
+    "finiteDifferenceDHd": {
+     "0.1": 0.9669899940490722,
+     "0.03": 0.964436266157362
+    },
+    "dHd": 0.9639066681265831
+   },
+   "attentionAndMlpOnly": {
+    "updateNorm": 37.6245837806416,
+    "kappa": 0.000680912922053486,
+    "gradientTerm": -0.5172604154795408,
+    "halfDHd": 0.48195333406329155,
+    "predictedChange": -0.035307081416249275,
+    "exactChangeOnRows": 0.12945908308029175,
+    "finiteDifferenceDHd": {
+     "0.1": 0.9669899940490722,
+     "0.03": 0.964436266157362
+    },
+    "dHd": 0.9639066681265831
+   },
+   "byGroup": {
+    "attentionAndMlp": {
+     "updateNorm": 37.6245837806416,
+     "gradientTerm": -0.5172604154795408,
+     "exactChangeOnRows": 0.12945908308029175
+    }
+   }
+  },
+  "sam_lora64_lr2e-3_seed1": {
+   "base": "sam",
+   "measuredForgetting": 0.33062314987182617,
+   "numChangedTensors": 56,
+   "wholeUpdate": {
+    "updateNorm": 54.14308507485263,
+    "kappa": 0.0005592712081423239,
+    "gradientTerm": -0.5512638073414564,
+    "halfDHd": 0.8197444081306458,
+    "predictedChange": 0.26848060078918934,
+    "exactChangeOnRows": 0.32248297333717346,
+    "finiteDifferenceDHd": {
+     "0.1": 1.6568452119827268,
+     "0.03": 1.6413132349650068
+    },
+    "dHd": 1.6394888162612915
+   },
+   "attentionAndMlpOnly": {
+    "updateNorm": 54.14308507485263,
+    "kappa": 0.0005592712081423239,
+    "gradientTerm": -0.5512638073414564,
+    "halfDHd": 0.8197444081306458,
+    "predictedChange": 0.26848060078918934,
+    "exactChangeOnRows": 0.32248297333717346,
+    "finiteDifferenceDHd": {
+     "0.1": 1.6568452119827268,
+     "0.03": 1.6413132349650068
+    },
+    "dHd": 1.6394888162612915
+   },
+   "byGroup": {
+    "attentionAndMlp": {
+     "updateNorm": 54.14308507485263,
+     "gradientTerm": -0.5512638073414564,
+     "exactChangeOnRows": 0.32248297333717346
+    }
+   }
+  }
+ },
+ "skipped": []
+}
