@@ -120,8 +120,14 @@ if __name__ == "__main__":
     lowRank, highRank = args.compare
     comparison = compareRanks(pointsByRank[lowRank], pointsByRank[highRank])
     print(f"\nr{highRank} minus r{lowRank} at equal AdamW forgetting: {comparison}")
+    # "comparisons" uses scripts/matchedLoss.py's layout (plus interpolatedSpan), so scripts/makeFindingsTable.py reads either file
+    comparisons = [{"a": f"sam LoRA r{rank}", "b": f"adamw LoRA r{rank}",
+                    "rows": [{"fineTuneLoss": point["fineTuneLoss"], f"sam LoRA r{rank}": point["sam"],
+                              f"adamw LoRA r{rank}": point["adamw"], "difference": point["gap"],
+                              "interpolatedSpan": point["interpolatedSpan"]} for point in points]}
+                   for rank, points in pointsByRank.items()]
     output = {"frontiers": {f"{base} LoRA r{rank}": frontier for (base, rank), frontier in frontiers.items()},
-              "matchedPoints": {f"LoRA r{rank}": points for rank, points in pointsByRank.items()},
-              "comparison": {"lowRank": lowRank, "highRank": highRank, **comparison}}
+              "comparisons": comparisons,
+              "rankComparison": {"lowRank": lowRank, "highRank": highRank, **comparison}}
     Path(args.out).write_text(json.dumps(output, indent=1))
     print(f"saved {args.out}")

@@ -73,49 +73,61 @@
    ]
   ]
  },
- "matchedPoints": {
-  "LoRA r8": [
-   {
-    "fineTuneLoss": 2.265932083129883,
-    "sam": 0.04043850801382243,
-    "adamw": 0.09902286529541016,
-    "gap": 0.05858435728158773,
-    "interpolatedSpan": 0.011420011520385742
-   },
-   {
-    "fineTuneLoss": 2.2685515880584717,
-    "sam": 0.027846574783325195,
-    "adamw": 0.08399512665185487,
-    "gap": 0.05614855186852967,
-    "interpolatedSpan": 0.008769750595092773
-   }
-  ],
-  "LoRA r16": [],
-  "LoRA r128": [
-   {
-    "fineTuneLoss": 2.0738563537597656,
-    "sam": 0.14225072860284121,
-    "adamw": 0.37206387519836426,
-    "gap": 0.22981314659552304,
-    "interpolatedSpan": 0.02097296714782715
-   },
-   {
-    "fineTuneLoss": 2.083021640777588,
-    "sam": 0.1052545052982338,
-    "adamw": 0.24468421936035156,
-    "gap": 0.13942971406211777,
-    "interpolatedSpan": 0.02097296714782715
-   },
-   {
-    "fineTuneLoss": 2.094651937484741,
-    "sam": 0.05830812454223633,
-    "adamw": 0.1752172811889927,
-    "gap": 0.11690915664675638,
-    "interpolatedSpan": 0.016319751739501953
-   }
-  ]
- },
- "comparison": {
+ "comparisons": [
+  {
+   "a": "sam LoRA r8",
+   "b": "adamw LoRA r8",
+   "rows": [
+    {
+     "fineTuneLoss": 2.265932083129883,
+     "sam LoRA r8": 0.04043850801382243,
+     "adamw LoRA r8": 0.09902286529541016,
+     "difference": 0.05858435728158773,
+     "interpolatedSpan": 0.011420011520385742
+    },
+    {
+     "fineTuneLoss": 2.2685515880584717,
+     "sam LoRA r8": 0.027846574783325195,
+     "adamw LoRA r8": 0.08399512665185487,
+     "difference": 0.05614855186852967,
+     "interpolatedSpan": 0.008769750595092773
+    }
+   ]
+  },
+  {
+   "a": "sam LoRA r16",
+   "b": "adamw LoRA r16",
+   "rows": []
+  },
+  {
+   "a": "sam LoRA r128",
+   "b": "adamw LoRA r128",
+   "rows": [
+    {
+     "fineTuneLoss": 2.0738563537597656,
+     "sam LoRA r128": 0.14225072860284121,
+     "adamw LoRA r128": 0.37206387519836426,
+     "difference": 0.22981314659552304,
+     "interpolatedSpan": 0.02097296714782715
+    },
+    {
+     "fineTuneLoss": 2.083021640777588,
+     "sam LoRA r128": 0.1052545052982338,
+     "adamw LoRA r128": 0.24468421936035156,
+     "difference": 0.13942971406211777,
+     "interpolatedSpan": 0.02097296714782715
+    },
+    {
+     "fineTuneLoss": 2.094651937484741,
+     "sam LoRA r128": 0.05830812454223633,
+     "adamw LoRA r128": 0.1752172811889927,
+     "difference": 0.11690915664675638,
+     "interpolatedSpan": 0.016319751739501953
+    }
+   ]
+  }
+ ],
+ "rankComparison": {
   "lowRank": 8,
   "highRank": 128,
   "verdict": "not tested",

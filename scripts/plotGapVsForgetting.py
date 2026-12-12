@@ -29,14 +29,17 @@ import matplotlib.pyplot as plt
 DAMAGE_REFERENCE_LR = 2e-5  # full FT rate scripts/fingerprintSamVsAdamw.py subtracts to build the damage profile
 SIZE_COLORS = {"60M": "#3a3a8c", "150M": "#c0398a"}  # pairs, not bases, so not the SAM-blue / AdamW-orange pair
 RANK_SWEEP_METHODS = ("LoRA r16", "LoRA r32", "LoRA r128")
+RANK_SWEEP_40M_METHODS = ("LoRA r8", "LoRA r16", "LoRA r128")
 # (size, length label, marker, fingerprint JSON, holds the borrowed 10M 2e-5 reference run, methods shown or None for all).
-# The rank-sweep fingerprint also holds every 10M full FT run (its profiles must equal the 10M ones), and those pairs
-# are already plotted from the 10M source, so only its new ranks are shown.
+# Each rank-sweep fingerprint also holds the full FT runs of its length (its profiles must equal that length's), and
+# those pairs are already plotted from that length's own source, so only its extra ranks are shown.
 SOURCES = [
     ("60M", "10M tokens", "o", "results/fingerprintSamVsAdamw.json", False, None),
     ("60M", "10M tokens, LoRA r16 / r32 / r128", "^", "results/long/starcoder_60m_rank10m/fingerprintSamVsAdamw.json",
      False, RANK_SWEEP_METHODS),
     ("60M", "40M tokens", "s", "results/long/starcoder_60m_fresh40m/fingerprintSamVsAdamw.json", True, None),
+    ("60M", "40M tokens, LoRA r8 / r16 / r128", "v", "results/long/starcoder_60m_rank40m/fingerprintSamVsAdamw.json",
+     True, RANK_SWEEP_40M_METHODS),
     ("60M", "40M tokens, disjoint slice", "X", "results/long/starcoder_60m_slice40m/fingerprintSamVsAdamw.json", True, None),
     ("60M", "100M tokens", "D", "results/long/starcoder_60m_fresh100m/fingerprintSamVsAdamw.json", True, None),
     ("60M", "140M tokens", "P", "results/long/starcoder_60m_fresh140m/fingerprintSamVsAdamw.json", True, None),

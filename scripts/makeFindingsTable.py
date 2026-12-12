@@ -23,7 +23,8 @@ from scripts.plotGapVsForgetting import loadLossMatchedPairs
 
 LONG = "results/long"
 # (setting, method, matched-loss JSON or None, fingerprint JSON or None, holds borrowed 10M 2e-5 run, verdict,
-# decision-log entries). The rank sweep has no matched-loss JSON: scripts/matchedLoss.py builds frontiers for r8 and r64 only.
+# decision-log entries). scripts/matchedLoss.py builds frontiers for r8 and r64 only, so the 10M rank sweep has no
+# matched-loss JSON and the 40M ranks use scripts/matchedLossByRank.py's output, which has the same layout.
 ROWS = [
     ("60M StarCoder, 10M tokens", "full", "results/matchedLoss.json", "results/fingerprintSamVsAdamw.json", False,
      "SAM advantage at the aggressive end: fair gap ~+0.09 at 2.02 (steep AdamW segment); same-rate 3e-4 +0.172 over 4 seeds",
@@ -72,13 +73,18 @@ ROWS = [
      f"{LONG}/starcoder_60m_slice40m/fingerprintSamVsAdamw.json", True,
      "Replicates the 40M pair: +0.135, damage-shaped (same-rate pair; each frontier is one point)",
      "2026-12-11 Disjoint 40M data slice"),
-    ("60M StarCoder, 40M tokens", "LoRA r64", f"{LONG}/starcoder_60m_fresh40m/matchedLoss.json", None, False,
+    ("60M StarCoder, 40M tokens", "LoRA r64", f"{LONG}/starcoder_60m_fresh40m/matchedLoss.json",
+     f"{LONG}/starcoder_60m_fresh40m/fingerprintSamVsAdamw.json", True,
      "SAM advantage, range +0.08 to +0.30 (steep AdamW segment); second seed replicates",
      "2026-12-11 Length results complete; Overnight add-ons read"),
     ("60M StarCoder, 100M tokens", "full", f"{LONG}/starcoder_60m_fresh100m/matchedLoss.json",
      f"{LONG}/starcoder_60m_fresh100m/fingerprintSamVsAdamw.json", True,
      "Within threshold at 1e-4 (+0.04 to +0.09); +0.164 at 2e-4, which supports 'tracks damage'; every pair damage-shaped; 2 seeds",
      "2026-12-11 Length results complete; Overnight add-ons read"),
+    ("60M StarCoder, 100M tokens", "LoRA r64", f"{LONG}/starcoder_60m_fresh100m/matchedLoss.json",
+     f"{LONG}/starcoder_60m_fresh100m/fingerprintSamVsAdamw.json", True,
+     "SAM advantage, range +0.07 to +0.13 (same-rate pairs to matched points on steep segments); damage-shaped; one seed",
+     "2026-12-11 Reads: 150M LoRA r64 on 40M (74229), 60M LoRA r64 on 100M (74231), ..."),
     ("60M StarCoder, 140M tokens", "full", f"{LONG}/starcoder_60m_fresh140m/matchedLoss.json",
      f"{LONG}/starcoder_60m_fresh140m/fingerprintSamVsAdamw.json", True,
      ("Shrinking-share test: unclear (both pairs below the 100M gaps, by 0.006 and 0.013 < 0.02); damage-shaped; "
@@ -87,10 +93,29 @@ ROWS = [
     *[("60M StarCoder, 10M tokens (rank sweep)", method, None, f"{LONG}/starcoder_60m_rank10m/fingerprintSamVsAdamw.json",
        False, "Rank sweep: same line (r16 / r32 / r128 residuals within 0.014 of the 10M reference line)",
        "2026-12-11 LoRA rank sweep read") for method in ("LoRA r16", "LoRA r32", "LoRA r128")],
+    ("60M StarCoder, 40M tokens (rank sweep)", "LoRA r8", f"{LONG}/starcoder_60m_rank40m/matchedLossByRank.json",
+     f"{LONG}/starcoder_60m_rank40m/fingerprintSamVsAdamw.json", True,
+     ("SAM advantage, only just: matched +0.056 / +0.059 (+0.09 / +0.10 before the denser frontier); same-rate pairs "
+      "mixed. Rank test (r128 vs r8 at equal AdamW forgetting): not tested, their damage ranges don't overlap"),
+     "2026-12-11 Reads: LoRA ranks on 40M tokens; Reads: ... denser r8 / r128 frontiers (74383)"),
+    ("60M StarCoder, 40M tokens (rank sweep)", "LoRA r16", f"{LONG}/starcoder_60m_rank40m/matchedLossByRank.json",
+     f"{LONG}/starcoder_60m_rank40m/fingerprintSamVsAdamw.json", True,
+     "Line rule (residual from the 40M r64 line): unclear",
+     "2026-12-11 Reads: LoRA ranks on 40M tokens"),
+    ("60M StarCoder, 40M tokens (rank sweep)", "LoRA r128", f"{LONG}/starcoder_60m_rank40m/matchedLossByRank.json",
+     f"{LONG}/starcoder_60m_rank40m/fingerprintSamVsAdamw.json", True,
+     ("Line rule: unclear. Matched gaps +0.117 to +0.230, within ~0.03 of r64 at the same AdamW forgetting "
+      "(descriptive). Rank test vs r8: not tested"),
+     "2026-12-11 Reads: LoRA ranks on 40M tokens; Reads: ... denser r8 / r128 frontiers (74383)"),
     ("150M StarCoder, 40M tokens", "full", f"{LONG}/starcoder_150m_fresh40m/matchedLoss.json",
      f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
      "SAM advantage, range +0.12 to +0.15, damage-shaped (one seed)",
      "2026-12-11 Overnight add-ons read"),
+    ("150M StarCoder, 40M tokens", "LoRA r64", f"{LONG}/starcoder_150m_fresh40m/matchedLoss.json",
+     f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
+     ("SAM advantage from same-rate pairs (+0.066, +0.105; SAM learns more in both); no damage-regime matched point; "
+      "AdamW's lowest LoRA loss stays above SAM's (1.896 vs 1.889); damage-shaped; one seed"),
+     "2026-12-11 Reads: 150M LoRA r64 on 40M (74229), ...; 2026-12-12 Read: 150M LoRA r64 1.5e-3"),
     ("150M StarCoder, 100M tokens", "full", f"{LONG}/starcoder_150m_fresh100m/matchedLoss.json",
      f"{LONG}/starcoder_150m_fresh100m/fingerprintSamVsAdamw.json", True,
      ("SAM advantage at 2e-4, +0.13 to +0.19 (same-rate pair to matched point on a steep two-point frontier); "
