@@ -5,7 +5,7 @@ Eq. 3: L(θ+Δ) - L(θ) ≈ gᵀΔ + ½ ΔᵀHΔ, with g ≈ 0 at a pretrained m
 = ½ ‖Δ‖² κ(Δ; H) (Eq. 4). H and g are of the DCLM loss at the base weights, on a fixed batch of rows.
 
 For every stable run, two directions: Δ over every changed parameter (the whole update), and Δ
-restricted to the 56 attention/MLP matrices (where intruders live, for comparison with their share).
+restricted to the attention/MLP matrices (56 at 60M, 84 at 150M), where intruders live, for comparison with their share.
 Saved per direction: ‖Δ‖, κ, gᵀΔ, ½ΔᵀHΔ, the predicted change gᵀΔ + ½ΔᵀHΔ, the exact change
 L(θ+Δ) - L(θ) on the same rows, and finite differences of ΔᵀHΔ as a check of the HVP.
 Measured forgetting (20M-token DCLM eval) is copied from results/<run>.json.
@@ -15,6 +15,7 @@ moving only that group. Tests whether the offset (g ≠ 0 on our DCLM data) is a
 parameters LoRA can't touch, which would explain full fine-tuning's lower forgetting at low learning rates.
 
 Usage (cluster):  python -u -m scripts.curvatureAlongUpdate --runs checkpoints/finetuned/* --out results/curvatureUpdate.json
+150M runs: add --model-size 150m.
 """
 
 import argparse
@@ -37,7 +38,8 @@ FINITE_DIFFERENCE_STEPS = [0.1, 0.03]  # fractions of Δ; the whole step (1.0) i
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--runs", nargs="+", required=True, help="fine-tuned checkpoint folders; diverged runs are skipped")
-parser.add_argument("--base-dir", default="checkpoints", help="folder holding olmo-60m-{sam,adamw}")
+parser.add_argument("--base-dir", default="checkpoints", help="folder holding olmo-<size>-{sam,adamw}")
+parser.add_argument("--model-size", default="60m", help="size of the base pair the runs were tuned from: 60m or 150m")
 parser.add_argument("--results-dir", default="results", help="holds <run>.json and base_eval_<base>.json")
 parser.add_argument("--data", default="data/dclm_heldout.npy", help="DCLM rows for the pretraining loss")
 parser.add_argument("--rows", type=int, default=8, help="rows of 1024 tokens; same batch as the intruder curvature run")
@@ -48,7 +50,7 @@ resultsDir = Path(args.results_dir)
 
 
 def loadBaseModel(base, device): # base model ready for second derivatives: eager attention, float32, on device
-    model = load_olmo_as_llama(f"{args.base_dir}/olmo-60m-{base}")
+    model = load_olmo_as_llama(f"{args.base_dir}/olmo-{args.model_size}-{base}")
     model.set_attn_implementation("eager")  # fused attention kernels may not support the second backward pass
     return model.to(device)
 

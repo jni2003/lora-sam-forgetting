@@ -14,6 +14,7 @@ Spot check: finite differences on a few directions at several step sizes.
 Usage (cluster, A100):
     python -m scripts.curvatureAlongIntruders --runs checkpoints/finetuned/sam_full_lr8e-4 \
         checkpoints/finetuned/adamw_full_lr8e-4 --out results/curvature.json
+150M runs: add --model-size 150m (the base pair is loaded from checkpoints/olmo-150m-{sam,adamw}).
 Quick test (any machine): add --max-matrices 2 --rows 1 --random-per-matrix 1
 """
 
@@ -37,7 +38,8 @@ SUMMARY_EPS = 0.6  # intruder threshold used only for the printed summary; the J
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--runs", nargs="+", required=True, help="fine-tuned checkpoint folders")
-parser.add_argument("--base-dir", default="checkpoints", help="folder holding olmo-60m-{sam,adamw}")
+parser.add_argument("--base-dir", default="checkpoints", help="folder holding olmo-<size>-{sam,adamw}")
+parser.add_argument("--model-size", default="60m", help="size of the base pair the runs were tuned from: 60m or 150m")
 parser.add_argument("--data", default="data/dclm_heldout.npy", help="DCLM rows for the pretraining loss")
 parser.add_argument("--rows", type=int, default=8, help="rows of 1024 tokens in the DCLM batch")
 parser.add_argument("--rows-per-chunk", type=int, default=1, help="rows processed at once; results are averaged (exact), memory scales with this")
@@ -56,7 +58,7 @@ def attentionAndMlpWeights(model): # {name: weight on CPU} for the matrices LoRA
 
 
 def loadBaseModel(base, device): # base model ready for second derivatives: eager attention, float32, on device
-    model = load_olmo_as_llama(f"{args.base_dir}/olmo-60m-{base}")
+    model = load_olmo_as_llama(f"{args.base_dir}/olmo-{args.model_size}-{base}")
     model.set_attn_implementation("eager")  # fused attention kernels may not support the second backward pass
     return model.to(device)
 
