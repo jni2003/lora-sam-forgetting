@@ -1,0 +1,63 @@
+{
+ "settings": {
+  "bases": [
+   "sam",
+   "adamw"
+  ],
+  "base_dir": "checkpoints/repaired",
+  "data": "data/dclm_heldout.npy",
+  "rows": 8,
+  "rows_per_chunk": 1,
+  "lanczos_steps": 20,
+  "lanczos_check_steps": 15,
+  "hutchinson_samples": 50,
+  "out": "results/repaired/flatness.json",
+  "device": "cuda",
+  "minutes": 3.919456887245178,
+  "peakGpuMemoryGB": 8.487158272
+ },
+ "bases": {
+  "sam": {
+   "numWeights": 33554432,
+   "topEigenvalues": [
+    42.668447867103595,
+    33.6444127002056,
+    30.929421495185593,
+    27.952182608234633,
+    25.986560935225704
+   ],
+   "bottomEigenvalues": [
+    -7.43854379250582,
+    -10.036005446819418,
+    -13.162528538194488,
+    -13.99756777943275,
+    -43.49453470232595
+   ],
+   "topEigenvalueWithFewerSteps": 42.66844745571336,
+   "trace": 24128.9778515625,
+   "traceStandardError": 66.30881018681261,
+   "averageCurvature": 0.0007190995768178254
+  },
+  "adamw": {
+   "numWeights": 33554432,
+   "topEigenvalues": [
+    1306.9722138160892,
+    546.4439195634493,
+    493.50255988124195,
+    468.5852605317066,
+    415.8238556327299
+   ],
+   "bottomEigenvalues": [
+    0.004857838431710277,
+    -4.978991127779828,
+    -30.526315456074233,
+    -72.21886446866488,
+    -75.20735171778323
+   ],
+   "topEigenvalueWithFewerSteps": 1306.97221381609,
+   "trace": 111383.50109375,
+   "traceStandardError": 590.9055229287613,
+   "averageCurvature": 0.003319487008266151
+  }
+ }
+}
