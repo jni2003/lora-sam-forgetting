@@ -36,6 +36,27 @@
    "forgetting": -0.23294615745544434
   },
   {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 3.0068368911743164,
+   "forgetting": -0.16285014152526855
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 3.009223699569702,
+   "forgetting": -0.13443374633789062
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.003,
+   "fineTuneLoss": 3.030575752258301,
+   "forgetting": -0.1089026927947998
+  },
+  {
    "base": "sam",
    "method": "full",
    "lr": 0.0001,
@@ -69,6 +90,27 @@
    "lr": 5e-05,
    "fineTuneLoss": 2.8689017295837402,
    "forgetting": -0.22248315811157227
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 3.0079989433288574,
+   "forgetting": -0.152177095413208
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 3.0012497901916504,
+   "forgetting": -0.12540149688720703
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.003,
+   "fineTuneLoss": 3.0099165439605713,
+   "forgetting": -0.11091399192810059
   }
  ],
  "divergedRuns": [],
@@ -87,6 +129,12 @@
     -0.23294615745544434
    ]
   ],
+  "adamw LoRA r64": [
+   [
+    3.0068368911743164,
+    -0.16285014152526855
+   ]
+  ],
   "sam full": [
    [
     2.7578189373016357,
@@ -103,6 +151,16 @@
    [
     2.8689017295837402,
     -0.22248315811157227
+   ]
+  ],
+  "sam LoRA r64": [
+   [
+    3.0012497901916504,
+    -0.12540149688720703
+   ],
+   [
+    3.0079989433288574,
+    -0.152177095413208
    ]
   ]
  },
@@ -136,9 +194,16 @@
   {
    "a": "sam LoRA r64",
    "b": "adamw LoRA r64",
-   "rows": [],
-   "verdict": "no overlap",
-   "isOffsetRegimeOnly": false
+   "rows": [
+    {
+     "fineTuneLoss": 3.0068368911743164,
+     "sam LoRA r64": -0.14756694043172824,
+     "adamw LoRA r64": -0.16285014152526855,
+     "difference": -0.01528320109354031
+    }
+   ],
+   "verdict": "within threshold",
+   "isOffsetRegimeOnly": true
   },
   {
    "a": "sam full",

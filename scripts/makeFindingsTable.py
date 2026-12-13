@@ -113,9 +113,10 @@ ROWS = [
      "2026-12-11 Overnight add-ons read"),
     ("150M StarCoder, 40M tokens", "LoRA r64", f"{LONG}/starcoder_150m_fresh40m/matchedLoss.json",
      f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
-     ("SAM advantage from same-rate pairs (+0.066, +0.105; SAM learns more in both); no damage-regime matched point; "
-      "AdamW's lowest LoRA loss stays above SAM's (1.896 vs 1.889); damage-shaped; one seed"),
-     "2026-12-11 Reads: 150M LoRA r64 on 40M (74229), ...; 2026-12-12 Read: 150M LoRA r64 1.5e-3"),
+     ("SAM advantage from same-rate pairs, seed-averaged (+0.062 at 1.5e-3, +0.096 at 2e-3; SAM learns more in both); "
+      "no damage-regime matched point; AdamW's lowest LoRA loss stays above SAM's on both seeds; damage-shaped; "
+      "second seed replicates (+0.059, +0.087)"),
+     "2026-12-11 Reads: 150M LoRA r64 on 40M (74229), ...; 2026-12-13 Reads: 60M MusicPile LoRA, 150M LoRA r64 seed 1"),
     ("150M StarCoder, 40M tokens", "LoRA r128", f"{LONG}/starcoder_150m_fresh40m/matchedLossByRank.json",
      f"{LONG}/starcoder_150m_fresh40m/fingerprintSamVsAdamw.json", True,
      ("SAM advantage from same-rate pairs (+0.083 at 1e-3, +0.130 at 1.5e-3; SAM learns more in both); no "
@@ -130,6 +131,10 @@ ROWS = [
     ("60M MusicPile, 40M tokens", "full", f"{LONG}/musicpile_60m_fresh40m/matchedLoss.json", None, False,
      "Never reaches the damage regime at matched loss (5e-5 to 5e-4)",
      "2026-12-11 MusicPile 40M fresh tokens; Overnight add-ons read"),
+    ("60M MusicPile, 40M tokens", "LoRA r64", f"{LONG}/musicpile_60m_fresh40m/matchedLoss.json", None, False,
+     ("Offset regime only: every run forgets < 0 (1e-3 to 3e-3); same-rate gaps -0.011 to +0.002, no SAM advantage; "
+      "LoRA barely learns MusicPile (3.00 to 3.03 at every rate); one seed"),
+     "2026-12-13 Reads: 60M MusicPile LoRA, 150M LoRA r64 seed 1"),
 ]
 
 
