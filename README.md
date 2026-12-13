@@ -111,7 +111,36 @@ To see if the recorded gaps were just seed noise, I first reran a 2nd seed at a 
 
 Mean +/- std dev over 4 seeds. The gaps are 14-19 times the seed-to-seed spread. The SAM pretrained model also reaches slightly lower finetuning loss in both settings, so it's not forgetting less by learning less.
 
-##### Does the SAM pretrained model still forget less on the 150M model and on another task (MusicPile)? (Dec 10)
+##### Does the SAM pretrained model still forget less on the 150M model? (Dec 10)
+
+The 150M base models were finetuned on StarCoder with full finetuning and LoRA Rank 64. Rank 8 didn't show a clear SAM advantage at 60M, so other experiments were prioritized. 
+
+![150M: forgetting vs finetuning loss](results/150m/forgetting_panels.png)
+
+Left is full finetuning. Right is LoRA Rank 64. Each point is one run, labeled with its learning rate (repeated seeds averaged). Higher = more forgetting. Further left = lower StarCoder loss so more learned. Dotted line marks zero forgetting. 
+
+- **150M full finetuning:** from learning rate 2e-4 up, the SAM base model forgets less than the AdamW base. This gap widens with the learning rate, as at 60M.
+  - below 2e-4, both forget a negative amount and roughly equally.
+- **150M LoRA Rank 64:** the SAM base model forgets slightly less, but both models' forgetting is negative at each learning rate where both were trained. 
+  - AdamW base diverged at 3e-3 where the SAM pretrained base trained normally
+
+##### Does the SAM pretrained model still forget less on another task (MusicPile)? (Dec 10)
+
+At this point, all the finetuning was done on code. To see if the SAM pretraining advantage in forgetting was specific to StarCoder, I additionally finetuned on MusicPile (a music dataset where Watts et. al found a large SAM pretraining benefit with full finetuning). Like StarCoder, this used full finetuning and LoRA Rank 64 across a range of learning rates. Rank 8 was left out for the same reason as at the 150M checkpoints.
+
+MusicPile comes as a single set of documents, with no separate held out part for measuring finetuning loss. Watts et al. don't mention how they split it, so the training documents were taken from one file of the dataset and the held out documents from another to keep validation independent from training. The formatting matches Watts et al.'s code. 
+
+MusicPile mixes 19 sources, and only about a quarter of its documents are music notation. The rest is general text that is close to the pretraining data. My finetuning losses (~2.95) doesn't match Watts et al.'s (~1.6). This may be due to which held out documents, which makes the losses hard to compare to theirs. Without seeing how they assembled their MusicPile training and validation data, it's difficult to investigate this much further. 
+
+![MusicPile: forgetting vs finetuning loss](results/musicpile/forgetting.png)
+
+Left is full finetuning. Right is LoRA Rank 64. Each point is one run, labeled with its learning rate. Higher = more forgetting. Further left = lower MusicPile loss so more learned. Dotted line marks zero forgetting. LoRA panel spans only about 0.015 in loss because LoRA Rank 64 barely changes its MusicPile loss across learning rates. 
+
+- **MusicPile full finetuning:** the SAM pretrained model forgets less at each learning rate from 2e-4 - 8e-4.
+  - wherever the two base models learn about the same amount, at least one of them forgets a negative amount.
+- **MusicPile LoRA Rank 64:** both forget a negative amount and roughly equally.
+
+Negative forgetting means DCLM loss went down, which the earlier experiment traces to the checkpoints still having room to improve on DCLM. A lower forgetting number there doesn't show that learning code or music hurt the model less. The SAM and AdamW base models can only be compared fairly where both forget a positive amount. In the 150M LoRA and MusicPile runs, that's rare at 10M tokens of finetuning. Follow up experiments train on more tokens. 
 
 ##### Does the SAM pretraining advantage for forgetting grow with longer finetuning or higher LoRA rank? (Dec 11)
 
