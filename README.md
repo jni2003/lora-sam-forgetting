@@ -273,7 +273,41 @@ Each row is a learning rate where both pretrained models were finetuned with LoR
       - each intruder costs the SAM pretrained model less forgetting, which fits the flatter directions finding of the next main experiment.  
 - On the repaired base models, the intruder counts are within ~ 10% of those on the original checkpoints. The SAM pretrained model forms 0.73 times as many intruders as the AdamW pretrained model at learning rate 1e-3, and 0.96 times as many at 2e-3 (LoRA Rank 64, 40M tokens).
 
-#### 4. Curvature along intruders and the whole update (Nov 26)
+#### 4. Curvature along intruders and the whole update (Nov 26 - Dec 13)
+
+The previous experiment/follow-ups ruled out less intruders as the main reason the SAM pretrained model forgets less. The other possibility in the project question is that the intruders sit in flatter directions of the pretraining loss. Curvature along a direction measures how fast the held out DCLM loss rises when the weights move that way (Watts et al.'s Eq. 4 computed with Hessian-vector products on 8 rows of held out DCLM). Watts et al.'s Eq. 3 then estimates the forgetting an update causes from its size and the curvature along it. The share of the estimate coming from the update's pieces along the intruders shows how much the intruders contribute to forgetting. 
+
+![Curvature: SAM vs AdamW](results/curvatureComparison.png)
+
+Curvature axes are logarithmic. Panel a is the flatness of each pretrained model as a whole. This includes the sharpest direction (top Hessian eigenvalue) and its average curvature. Panel b is curvature along each intruder next to random directions in the same matrices. The bar is the median, the line spans the middle 50% of directions. The light dots are single directions. Runs are full finetuning at 8e-4 and LoRA Rank 64 at 2e-3 on 10M tokens. 2e-3 is the comparison rate from the previous experiment, and 8e-4 is the only full finetuning rate where the SAM pretrained model forms more than a few intruders. Panel c is covered in the following subsection.
+
+- **The SAM pretrained model is flatter everywhere:** 
+  - its sharpest direction is 15.6 times flatter than the AdamW base's sharpest direction
+  - its average curvature is 4.5 times lower than the AdamW base's average curvature
+  - its random directions are 2.4 times flatter (median used because a few sharp directions would dominate the average)
+- **LoRA's intruders are about 3 times flatter on the SAM pretrained model:**
+  - median curvature 0.0017 vs 0.0050 at Rank 64
+  - full finetuning's are about 2 times flatter
+- **Intruders are flatter only because the SAM pretrained model is:**
+  - random directions in the SAM base are 2.4 times flatter than in the AdamW base (median) and intruders are ~ 3 times flatter (very close factors).
+  - compared with random directions in the same weight matrices of their own model, the intruders are about equally sharp on both for LoRA Rank 64:
+    - 3.1 times sharper on SAM base
+    - 3.9 times sharper on AdamW base 
+- **Intruders carry only a small share of the curvature estimate, roughly the same on both bases:**
+  - For LoRA Rank 64 + 40M tokens, on 2 seeds at learning rates where both models have positive forgetting and learn roughly the same:
+    - 60M Base + Learning Rates 5e-4, 1e-3, and 2e-3: 0.1% - 8% on both models
+    - 150M Base + Learning Rates 1.5e-3 and 2e-3: 7% - 15% on both models except for one run. 
+      - for the 1st seed at 2e-3, the AdamW base's share was 22.5%, half of it from 5 sharp directions.
+        - 2nd seed didn't replicate this
+- **On the repaired base models, intruders carry 2% - 13% of measured forgetting, about equally on both models:**
+  - On the original checkpoints, the updates also moved downhill on DCLM so the curvature estimate didn't match measured forgetting. The 0.1% - 15% shares above are the intruders' part of that estimate, not of the forgetting actually measured.
+    - when the original checkpoints were pretrained longer, the estimate does roughly match forgetting:
+      - LoRA Rank 64 + 40M tokens, at learning rates 1e-3 and 2e-3:
+        - AdamW pretrained 3.0% and 12.6%
+        - SAM pretrained 2.2% and 10.7%
+- measured but not shown:
+  - intruder shares at 10M tokens (under 1.5% on both models): remeasured at 40M tokens, where both models forget a positive amount
+  - LoRA Rank 8 at 5e-3: same pattern as Rank 64 (SAM's intruders 2.6 times flatter)
 
 #### 5. Removing Intruders (Dec 4)
 
