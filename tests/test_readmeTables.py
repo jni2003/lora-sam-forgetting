@@ -1,6 +1,6 @@
 # AI generated tests for main tables and figures
 """Checks that the README's generated figure and tables read the right numbers from the result files:
-scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py and the markdown option of
+scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py, scripts/makeIntruderCountTable.py and the markdown option of
 scripts/makeIntruderRemovalTable.py."""
 
 import json
@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts.makeIntruderCountTable import settingRows, stableRuns
 from scripts.makeSeedTable import seedRuns, tableRow
 from scripts.makeStabilityTable import ratioCell, runOutcomes, stableEdge
 from scripts.plotOffsetLocation import groupChanges
@@ -97,3 +98,25 @@ def test_stability_marks_a_run_diverged_when_it_ends_above_the_base_starcoder_lo
 def test_stability_ratio_needs_both_limits_found():
     assert ratioCell(("3e-3", "4e-3"), ("2e-3", "3e-3")) == "1.50×"
     assert ratioCell(("3e-3", None), ("2e-3", "3e-3")) == "limit not found"
+
+
+def writeCountedRun(runDir, counts, runName, maxSims, starcoderLoss, dclmLoss): # one run in a counts file + its result file
+    counts["runs"][runName] = {"matrices": {"q_proj": {"maxSims": maxSims}}}
+    evaluation = {"starcoder_val": {"loss": starcoderLoss}, "dclm_heldout": {"loss": dclmLoss}}
+    (runDir / f"{runName}.json").write_text(json.dumps({"eval": evaluation}))
+
+
+def test_intruder_count_table_averages_seeds_and_drops_diverged_runs(tmp_path):
+    counts = {"k": 3, "runs": {}}
+    writeCountedRun(tmp_path, counts, "sam_lora64_lr2e-3", [0.9, 0.5, 0.59], 2.0, 3.1)        # 2 intruders (< 0.6)
+    writeCountedRun(tmp_path, counts, "sam_lora64_lr2e-3_seed1", [0.9, 0.9, 0.5], 2.0, 3.3)   # 1 intruder
+    writeCountedRun(tmp_path, counts, "adamw_lora64_lr2e-3", [0.5, 0.5, 0.5], 2.0, 3.4)       # 3 intruders
+    writeCountedRun(tmp_path, counts, "adamw_lora64_lr3e-3", [0.1, 0.1, 0.1], 3.5, 9.0)       # diverged: above base 3.0
+    writeCountedRun(tmp_path, counts, "sam_lora64_lr3e-3", [0.9, 0.9, 0.9], 2.0, 3.0)
+    (tmp_path / "counts.json").write_text(json.dumps(counts))
+    bases = {base: {"dclm_heldout": 3.0, "starcoder_val": 3.0} for base in ("sam", "adamw")}
+
+    runs = stableRuns(tmp_path / "counts.json", tmp_path, bases)
+    assert ("adamw", "3e-3") not in runs
+    # 3e-3 has no stable AdamW run, so only 2e-3 gets a row: SAM 1.5 intruders and forgetting 0.2 (seed means), one decimal so the count matches its ratio
+    assert settingRows("60M", "10M", runs) == ["| 60M | 10M | 2e-3 | 1 | 1.5 / 3.0 | 0.50 | +0.200 / +0.400 | +0.200 |"]
