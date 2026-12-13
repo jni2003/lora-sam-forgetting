@@ -142,7 +142,28 @@ Left is full finetuning. Right is LoRA Rank 64. Each point is one run, labeled w
 
 Negative forgetting means DCLM loss went down, which the earlier experiment traces to the checkpoints still having room to improve on DCLM. A lower forgetting number there doesn't show that learning code or music hurt the model less. The SAM and AdamW base models can only be compared fairly where both forget a positive amount. In the 150M LoRA and MusicPile runs, that's rare at 10M tokens of finetuning. Follow up experiments train on more tokens. 
 
-##### Does the SAM pretraining advantage for forgetting grow with longer finetuning or higher LoRA rank? (Dec 11)
+##### Does the SAM pretraining advantage for forgetting grow with longer finetuning? (Dec 11)
+
+So far, the runs used 10M tokens following Watts et al. Watts et al. only did shorter runs, so I wanted to see if the findings held at longer training lengths. Kalajdzievski's "Scaling Laws for Forgetting When Fine-Tuning Large Language Models" finds that forgetting grows as a power law in the number of finetuning steps, so longer finetuning is where a SAM pretraining advantage might grow. One way to achieve this is by repeating the same tokens for 4 passes following Muennighoff et al.'s "Scaling Data-Constrained Language Models", which found that up to about 4 passes of repeated data trains nearly as well as new data. That finding is for pretraining, though, and it didn't carry over here. The model starts memorizing some of the training documents, learning less on held out code and forgetting more. To see the full effects, I also train longer on 40M and 100M new tokens with full finetuning on the 60M base models. 
+
+![Forgetting by finetuning length](results/long/forgettingByLength.png)
+
+Left is full finetuning on 10M, 40M, and 100M new tokens. Right is 40M new tokens vs the same 10M tokens repeated 4 times. Each point is one run. Higher = more forgetting. Further left = lower StarCoder loss so more learned.
+
+- The SAM pretraining advantage doesn't grow steadily with length. Where both models forget a positive amount, the largest gap is...
+  - ~ 0.09 nats at 10M tokens
+  - ~ 0.15 nats at 40M tokens
+  - ~ 0.16 nats at 100M tokens
+- Training on more tokens at a lower learning rate reaches the same StarCoder loss while forgetting much less. This holds for both bases. At a StarCoder loss of 1.78...
+  - runs on 40M tokens forget 0.2 - 0.4 nats, and the SAM base forgets 0.14 less
+  - runs on 100M tokens forget about nothing, and the gap dissappears with it
+- The gap at 40M tokens doesn't depend on which tokens were drawn. A separate set of 40M tokens gives about the same gap.
+- On the 150M checkpoints, longer finetuning reaches positive forgetting. There, the SAM base forgets less by...
+  - ~ 0.12 - 0.15 nats with 40M tokens
+  - ~0.13 - 0.19 nats at 100M tokens
+- MusicPile with 40M new tokens still never reaches a point where both bases forget a positive amount at the same finetuning loss. 
+
+Length matters only through how much forgetting it causes. A run where the AdamW base forgets a little shows a small SAM advantage, and a run where it forgets a lot shows a large one, whether it trained on 10M, 40M or 100M tokens.
 
 #### 3. Intruder Counts (Nov 16)
 
