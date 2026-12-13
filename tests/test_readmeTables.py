@@ -1,6 +1,7 @@
 # AI generated tests for main tables and figures
 """Checks that the README's generated figure and tables read the right numbers from the result files:
-scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py, scripts/makeIntruderCountTable.py and the markdown option of
+scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py, scripts/makeIntruderCountTable.py,
+scripts/makeEstimateVsMeasuredTable.py and the markdown option of
 scripts/makeIntruderRemovalTable.py."""
 
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts.makeEstimateVsMeasuredTable import tableRows as estimateRows
 from scripts.makeIntruderCountTable import settingRows, stableRuns
 from scripts.makeSeedTable import seedRuns, tableRow
 from scripts.makeStabilityTable import ratioCell, runOutcomes, stableEdge
@@ -120,3 +122,30 @@ def test_intruder_count_table_averages_seeds_and_drops_diverged_runs(tmp_path):
     assert ("adamw", "3e-3") not in runs
     # 3e-3 has no stable AdamW run, so only 2e-3 gets a row: SAM 1.5 intruders and forgetting 0.2 (seed means), one decimal so the count matches its ratio
     assert settingRows("60M", "10M", runs) == ["| 60M | 10M | 2e-3 | 1 | 1.5 / 3.0 | 0.50 | +0.200 / +0.400 | +0.200 |"]
+
+
+def curvatureRun(halfDHd, gradientTerm, measuredForgetting): # one run summary as scripts/curvatureAlongUpdate.py writes it
+    return {"measuredForgetting": measuredForgetting, "wholeUpdate": {"halfDHd": halfDHd, "gradientTerm": gradientTerm}}
+
+
+def test_estimate_table_pairs_each_repaired_run_with_its_original_run():
+    original = {"adamw_lora64_lr2e-3": curvatureRun(1.28, -0.64, 0.43),
+                "sam_lora64_lr1e-2": curvatureRun(0.9, -0.5, 0.3),
+                "sam_lora64_lr2e-3": curvatureRun(0.82, -0.50, 0.33),
+                "sam_lora64_lr5e-4": curvatureRun(0.3, -0.4, 0.0)}  # original only: no repaired run, so no row
+    repaired = {"adamw_lora64_lr2e-3": curvatureRun(1.14, 0.004, 0.74),
+                "sam_lora64_lr1e-2": curvatureRun(1.0, 0.0, 0.9),
+                "sam_lora64_lr2e-3": curvatureRun(0.74, 0.044, 0.61)}
+
+    # SAM before AdamW, and 2e-3 before 1e-2 (rates compare as numbers, not text)
+    assert estimateRows(original, repaired) == [
+        "| SAM | LoRA Rank 64 | 2e-3 | +0.820 | -0.500 | +0.330 | +0.740 | +0.044 | +0.610 |",
+        "| SAM | LoRA Rank 64 | 1e-2 | +0.900 | -0.500 | +0.300 | +1.000 | +0.000 | +0.900 |",
+        "| AdamW | LoRA Rank 64 | 2e-3 | +1.280 | -0.640 | +0.430 | +1.140 | +0.004 | +0.740 |"]
+
+
+def test_estimate_table_refuses_a_repaired_run_without_an_original():
+    repaired = {"sam_lora64_lr2e-3": curvatureRun(0.74, 0.044, 0.61)}
+
+    with pytest.raises(AssertionError, match="no original-checkpoint curvature"):
+        estimateRows({}, repaired)
