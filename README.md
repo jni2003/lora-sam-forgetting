@@ -165,6 +165,29 @@ Left is full finetuning on 10M, 40M, and 100M new tokens. Right is 40M new token
 
 Length matters only through how much forgetting it causes. A run where the AdamW base forgets a little shows a small SAM advantage, and a run where it forgets a lot shows a large one, whether it trained on 10M, 40M or 100M tokens.
 
+##### Does the SAM pretraining advantage for forgetting hold for LoRA with longer finetuning, and does it depend on rank? (Dec 11 - Dec 12)
+
+At 10M tokens, LoRA Rank 64 showed a clear SAM pretraining advantage while Rank 8 only showed a small one. This could mean that rank itself matters, or that Rank 8 forgets too little for the advantage to show. To tell these apart, I finetuned with more LoRA Ranks (8, 16, 32, and 128) with longer LoRA runs (40M and 100M new tokens), where runs forget more. These runs were added after seeing the earlier results.
+
+![SAM advantage vs AdamW forgetting](results/long/gapVsForgetting.png)
+
+Each point is a pair of runs, one per base, at the same learning rate and ending within 0.025 of each other in finetuning loss. The x-axis shows how much the AdamW base forgets. The y-axis shows how much less the SAM base forgets. Color is model size. Shape is finetuning length or rank group. Filled means full finetuning. Open means LoRA.
+
+- **LoRA Rank 64 with longer finetuning:** the SAM base forgets less wherever both bases forget a positive amount.
+  - 60M bases:
+    - 0.08 - 0.30 nats less with 40M tokens (2 seeds)
+    - 0.07 - 0.13 nats less with 100M tokens
+  - 150M bases with 40M tokens:
+    - ~0.06 - 0.10 nats less, while also learning slightly more (2 seeds)
+  - MusicPile with 40M tokens: still no positive forgetting and no SAM advantage. LoRA barely learns MusicPile at any learning rate.
+- **Other ranks:** each rank's advantage is about what its amount of forgetting predicts.
+  - with 10M tokens, Rank 16, 32, and 128 sit where Rank 64 and full finetuning runs with the same AdamW forgetting sit
+  - with 40M tokens, Rank 128 stays within about 0.03 nats of Rank 64 at the same AdamW forgetting
+- **Rank 8 with 40M tokens:** once it forgets a positive amount, the SAM base forgets about 0.06 nats less at the same same finetuning loss. That's small because Rank 8 stops learning more above learning rate 3e-3, so it never forgets much. 
+  - whether rank matters at the same amount of forgetting couldn't be tested directly: Rank 8 and Rank 128 never forget similar amounts.
+
+Across model sizes, finetuning lengths, LoRA ranks and full finetuning, the more the AdamW base forgets, the more the SAM base forgets less. 
+
 #### 3. Intruder Counts (Nov 16)
 
 **Forgetting vs intruder counts**
