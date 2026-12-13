@@ -150,3 +150,14 @@ def test_long_finetune_seed_field_sets_the_seed_and_the_run_name(tmp_path):
     assert recordedCommands(tmp_path, "finetuneLong.sbatch", ["adamw,1e-4,full,1"], extraEnv={"TASK": "starcoder"}) == [
         "python -m scripts.train --model checkpoints/olmo-60m-adamw --lr 1e-4 --seed 1 "
         f"--run-name long/starcoder_60m_x4/adamw_full_lr1e-4_seed1 --train-data data/starcoder_train_x4.npy {EVAL_DATA}"]
+
+
+def test_long_finetune_on_repaired_bases_loads_them_and_writes_to_a_suffixed_folder(tmp_path):
+    # BASE_DIR loads bases continued by scripts/repairBase.py; their runs must not land beside the released bases' runs
+    assert recordedCommands(tmp_path, "finetuneLong.sbatch", ["sam,2e-4", "adamw,1e-3,64"],
+                            extraEnv={"TASK": "starcoder", "DATA": "fresh40m", "BASE_DIR": "checkpoints/repaired"}) == [
+        "python -m scripts.train --model checkpoints/repaired/olmo-60m-sam --lr 2e-4 "
+        f"--run-name long/starcoder_60m_fresh40m_repaired/sam_full_lr2e-4 --train-data data/fresh40m/starcoder_train.npy {EVAL_DATA}",
+        "python -m scripts.train --model checkpoints/repaired/olmo-60m-adamw --lr 1e-3 --lora-rank 64 "
+        f"--run-name long/starcoder_60m_fresh40m_repaired/adamw_lora64_lr1e-3 --train-data data/fresh40m/starcoder_train.npy {EVAL_DATA}"]
+    assert (tmp_path / "results" / "long" / "starcoder_60m_fresh40m_repaired").is_dir()

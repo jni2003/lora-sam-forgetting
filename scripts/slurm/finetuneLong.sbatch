@@ -36,12 +36,19 @@ RUN_IN_ENV="bash scripts/slurm/run_in_env.sh"
 TASK=${TASK:?set TASK=starcoder or TASK=musicpile with sbatch --export=ALL,TASK=...}
 SIZE=${MODEL_SIZE:-60m}
 EPOCHS=${EPOCHS:-4}
+# BASE_DIR (optional) loads the bases from another folder, e.g. checkpoints/repaired (scripts/repairBase.py); the
+# results folder then gets that folder's name as a suffix, so these runs never mix with the released bases' runs.
+BASE_DIR=${BASE_DIR:-checkpoints}
+FOLDER_SUFFIX=""
+if [ "$BASE_DIR" != "checkpoints" ]; then
+    FOLDER_SUFFIX="_$(basename "$BASE_DIR")"
+fi
 if [ -n "${DATA:-}" ]; then
     TRAIN_DATA="data/${DATA}/${TASK}_train.npy"  # unrepeated longer data, built beforehand
-    FOLDER="long/${TASK}_${SIZE}_${DATA}"
+    FOLDER="long/${TASK}_${SIZE}_${DATA}${FOLDER_SUFFIX}"
 else
     TRAIN_DATA="data/${TASK}_train_x${EPOCHS}.npy"
-    FOLDER="long/${TASK}_${SIZE}_x${EPOCHS}"
+    FOLDER="long/${TASK}_${SIZE}_x${EPOCHS}${FOLDER_SUFFIX}"
 fi
 mkdir -p "results/$FOLDER"
 nvidia-smi
@@ -69,7 +76,7 @@ for RUN in "$@"; do
         SEED_ARGS="--seed $SEED"
     fi
     echo "=== run $NAME"
-    $RUN_IN_ENV python -m scripts.train --model checkpoints/olmo-$SIZE-$BASE --lr $LR $LORA_ARGS $SEED_ARGS --run-name $NAME \
+    $RUN_IN_ENV python -m scripts.train --model $BASE_DIR/olmo-$SIZE-$BASE --lr $LR $LORA_ARGS $SEED_ARGS --run-name $NAME \
         --train-data $TRAIN_DATA --eval-data data/dclm_heldout.npy data/${TASK}_val.npy \
         || echo "!!! run $NAME failed; continuing with the rest"
 done
