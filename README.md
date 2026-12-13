@@ -309,6 +309,35 @@ Curvature axes are logarithmic. Panel a is the flatness of each pretrained model
   - intruder shares at 10M tokens (under 1.5% on both models): remeasured at 40M tokens, where both models forget a positive amount
   - LoRA Rank 8 at 5e-3: same pattern as Rank 64 (SAM's intruders 2.6 times flatter)
 
+##### Is the whole finetuning update in flatter directions on the SAM pretrained model? (Nov 26 - Dec 13)
+
+Intruders carry only a small part of the curvature estimate, so the rest of the update has to account for the SAM pretrained model forgetting less. Panel c of the figure above measures the whole update.
+
+Each point in the panel is a stable StarCoder finetuning run at 10M tokens. The x-axis is how far finetuning moved the weights (size of update). Y-axis is the curvature along the update. The forgetting estimate grows with both, so points lower and further left have less estimated forgetting.
+
+- **The SAM pretrained model's update is larger, but along flatter directions:**
+  - full finetuning:
+    - SAM base's update is ~ 10% - 25% larger than AdamW's
+    - the curvature along the SAM base's update is 2 - 6 times lower than AdamW's
+    - replicates Watts et al.'s section 4.2
+  - LoRA Rank 64:
+    - SAM base's update is about 2.3 times flatter at 10M tokens.
+    - new relative to Watts et al. (they only tested full finetuning)
+  - holds where both models forget a positive amount (LoRA Rank 64 for 40M tokens):
+    - 60M bases: updates about 20% larger and 2.2 - 2.5 times flatter on the SAM pretrained model (2 seeds)
+    - 150M bases: 1.6 - 1.8 times flatter (2 seeds)
+- **The SAM pretrained model's update is flatter by about the same factor as the whole model:**
+  - 60M: 
+    - random directions 2.4 times flatter
+    - update 2.2 - 2.5 times flatter
+  - 150M:
+    - random directions 1.7 times flatter
+    - update 1.6 - 1.8 times flatter
+  - SAM pretraining doesn't steer the update into especially flat directions. Instead, the update inherits the SAM pretrained model's general flatness like the intruders do.
+- **When the base models are pretrained longer, the result holds and the estimate roughly matches measured forgetting:**
+  - the update is still 2.2 times flatter on the SAM pretrained model
+  - for the largest update, the estimate overshoots since the loss rises slower than the estimate assumes along large updates.
+
 #### 5. Removing Intruders (Dec 4)
 
 Result files are in [`results/`](results/): one JSON/run, base model evaluations, and intruder counts (`intruders.json`).
