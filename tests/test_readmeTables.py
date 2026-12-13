@@ -1,6 +1,7 @@
 # AI generated tests for main tables and figures
 """Checks that the README's generated figure and tables read the right numbers from the result files:
-scripts/plotOffsetLocation.py, scripts/makeSeedTable.py and the markdown option of scripts/makeIntruderRemovalTable.py."""
+scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py and the markdown option of
+scripts/makeIntruderRemovalTable.py."""
 
 import json
 import re
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from scripts.makeSeedTable import seedRuns, tableRow
+from scripts.makeStabilityTable import ratioCell, runOutcomes, stableEdge
 from scripts.plotOffsetLocation import groupChanges
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -72,3 +74,26 @@ def test_markdown_intruder_removal_table_has_the_latex_numbers(tmp_path):
     assert len(rowsByFormat["latex"]) == len(rowsByFormat["markdown"]) == 6
     for latexRow, markdownRow in zip(rowsByFormat["latex"], rowsByFormat["markdown"]):
         assert numbersPerCell(latexRow, "&") == numbersPerCell(markdownRow, "|")
+
+
+def test_stable_edge_needs_every_seed_and_every_lower_rate_stable():
+    # 2e-3 has one diverged seed, so it is the first diverged rate; the stable run at 3e-3 above it doesn't count
+    outcomes = {"1e-3": [False], "2e-3": [False, True], "3e-3": [False]}
+    assert stableEdge(outcomes) == ("1e-3", "2e-3")
+    # rates compare as numbers, not text ("1e-2" sorts before "5e-3" as text)
+    assert stableEdge({"5e-3": [False], "1e-2": [True]}) == ("5e-3", "1e-2")
+    assert stableEdge({"5e-4": [False], "2e-3": [False]}) == ("2e-3", None)
+
+
+def test_stability_marks_a_run_diverged_when_it_ends_above_the_base_starcoder_loss(tmp_path):
+    for base, finalLoss in [("sam", 2.9), ("adamw", 3.1)]:  # both bases at 3.0 before fine-tuning
+        (tmp_path / f"{base}_lora64_lr2.5e-3_seed1.json").write_text(
+            json.dumps({"eval": {"starcoder_val": {"loss": finalLoss}}}))
+
+    outcomes = runOutcomes([tmp_path], {"sam": 3.0, "adamw": 3.0})
+    assert outcomes == {(64, "sam"): {"2.5e-3": [False]}, (64, "adamw"): {"2.5e-3": [True]}}
+
+
+def test_stability_ratio_needs_both_limits_found():
+    assert ratioCell(("3e-3", "4e-3"), ("2e-3", "3e-3")) == "1.50×"
+    assert ratioCell(("3e-3", None), ("2e-3", "3e-3")) == "limit not found"
