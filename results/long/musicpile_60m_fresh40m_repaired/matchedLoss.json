@@ -36,6 +36,27 @@
    "forgetting": 0.09160017967224121
   },
   {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 3.0082879066467285,
+   "forgetting": 0.1608130931854248
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 3.00911283493042,
+   "forgetting": 0.1900022029876709
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.003,
+   "fineTuneLoss": 3.0347306728363037,
+   "forgetting": 0.21745920181274414
+  },
+  {
    "base": "sam",
    "method": "full",
    "lr": 0.0001,
@@ -69,6 +90,27 @@
    "lr": 5e-05,
    "fineTuneLoss": 2.869170665740967,
    "forgetting": 0.07082653045654297
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 3.0084164142608643,
+   "forgetting": 0.14199233055114746
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 3.0007967948913574,
+   "forgetting": 0.1692976951599121
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.003,
+   "fineTuneLoss": 3.010416030883789,
+   "forgetting": 0.18592071533203125
   }
  ],
  "divergedRuns": [],
@@ -87,6 +129,12 @@
     0.09160017967224121
    ]
   ],
+  "adamw LoRA r64": [
+   [
+    3.0082879066467285,
+    0.1608130931854248
+   ]
+  ],
   "sam full": [
    [
     2.7580204010009766,
@@ -103,6 +151,16 @@
    [
     2.869170665740967,
     0.07082653045654297
+   ]
+  ],
+  "sam LoRA r64": [
+   [
+    3.0007967948913574,
+    0.1692976951599121
+   ],
+   [
+    3.0084164142608643,
+    0.14199233055114746
    ]
   ]
  },
@@ -136,8 +194,15 @@
   {
    "a": "sam LoRA r64",
    "b": "adamw LoRA r64",
-   "rows": [],
-   "verdict": "no overlap",
+   "rows": [
+    {
+     "fineTuneLoss": 3.0082879066467285,
+     "sam LoRA r64": 0.142452845320825,
+     "adamw LoRA r64": 0.1608130931854248,
+     "difference": 0.018360247864599805
+    }
+   ],
+   "verdict": "within threshold",
    "isOffsetRegimeOnly": false
   },
   {
