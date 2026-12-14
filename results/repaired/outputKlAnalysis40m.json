@@ -1,0 +1,905 @@
+{
+ "settings": {
+  "kl": "results/repaired/outputKl40mAllRows.json",
+  "results_dir": "results/long/starcoder_60m_fresh40m_repaired",
+  "kl_key": "klBaseTuned",
+  "offset_controls": "none",
+  "kl_noise": 0.0154,
+  "out": "results/repaired/outputKlAnalysis40m.json"
+ },
+ "klNoise": 0.0154,
+ "offsetKlThreshold": {
+  "sam": 0.0,
+  "adamw": 0.0
+ },
+ "controls": [],
+ "settingsAveraged": [
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 1.8204505443572998,
+   "forgetting": 0.37192726135253906,
+   "starcoderKl": 1.3469290733337402,
+   "dclmKl": 0.3959282338619232,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 1.7747069597244263,
+   "forgetting": 0.7189104557037354,
+   "starcoderKl": 1.505536675453186,
+   "dclmKl": 0.7408493757247925,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 0.0003,
+   "fineTuneLoss": 1.7680103778839111,
+   "forgetting": 1.0126006603240967,
+   "starcoderKl": 1.5826560258865356,
+   "dclmKl": 1.0337083339691162,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 1.8931729793548584,
+   "forgetting": 0.20995688438415527,
+   "starcoderKl": 1.1687700748443604,
+   "dclmKl": 0.23411451280117035,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r16",
+   "lr": 0.001,
+   "fineTuneLoss": 2.2363433837890625,
+   "forgetting": 0.3324449062347412,
+   "starcoderKl": 0.839921772480011,
+   "dclmKl": 0.34584710001945496,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r16",
+   "lr": 0.002,
+   "fineTuneLoss": 2.2101826667785645,
+   "forgetting": 0.4516723155975342,
+   "starcoderKl": 0.9136086106300354,
+   "dclmKl": 0.46491551399230957,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r16",
+   "lr": 0.003,
+   "fineTuneLoss": 2.2065696716308594,
+   "forgetting": 0.5102548599243164,
+   "starcoderKl": 0.9218728542327881,
+   "dclmKl": 0.5228601098060608,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r4",
+   "lr": 0.003,
+   "fineTuneLoss": 2.335282802581787,
+   "forgetting": 0.3223273754119873,
+   "starcoderKl": 0.7225919365882874,
+   "dclmKl": 0.3312684893608093,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r4",
+   "lr": 0.005,
+   "fineTuneLoss": 2.331819772720337,
+   "forgetting": 0.36812305450439453,
+   "starcoderKl": 0.7285423874855042,
+   "dclmKl": 0.37706711888313293,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r4",
+   "lr": 0.007,
+   "fineTuneLoss": 2.3370413780212402,
+   "forgetting": 0.38268470764160156,
+   "starcoderKl": 0.7239008545875549,
+   "dclmKl": 0.3916115164756775,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 2.1183691024780273,
+   "forgetting": 0.5227377414703369,
+   "starcoderKl": 1.0421966314315796,
+   "dclmKl": 0.538518488407135,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 2.110767364501953,
+   "forgetting": 0.7414014339447021,
+   "starcoderKl": 1.0854856967926025,
+   "dclmKl": 0.7543529868125916,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r64",
+   "lr": 0.0005,
+   "fineTuneLoss": 2.1549034118652344,
+   "forgetting": 0.35797762870788574,
+   "starcoderKl": 0.9491034150123596,
+   "dclmKl": 0.3750123679637909,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r8",
+   "lr": 0.002,
+   "fineTuneLoss": 2.275513172149658,
+   "forgetting": 0.356431245803833,
+   "starcoderKl": 0.8041300773620605,
+   "dclmKl": 0.3673133850097656,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r8",
+   "lr": 0.003,
+   "fineTuneLoss": 2.266788959503174,
+   "forgetting": 0.40559935569763184,
+   "starcoderKl": 0.8270879983901978,
+   "dclmKl": 0.41606244444847107,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "adamw",
+   "method": "LoRA r8",
+   "lr": 0.005,
+   "fineTuneLoss": 2.267181634902954,
+   "forgetting": 0.45308613777160645,
+   "starcoderKl": 0.8231624960899353,
+   "dclmKl": 0.463446706533432,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0001,
+   "fineTuneLoss": 1.8318372964859009,
+   "forgetting": 0.2727067470550537,
+   "starcoderKl": 1.38016676902771,
+   "dclmKl": 0.2977597415447235,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0002,
+   "fineTuneLoss": 1.7765169143676758,
+   "forgetting": 0.5270671844482422,
+   "starcoderKl": 1.54178786277771,
+   "dclmKl": 0.5489901900291443,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 0.0003,
+   "fineTuneLoss": 1.7568674087524414,
+   "forgetting": 0.7648792266845703,
+   "starcoderKl": 1.6283831596374512,
+   "dclmKl": 0.783939003944397,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "full",
+   "lr": 5e-05,
+   "fineTuneLoss": 1.9113354682922363,
+   "forgetting": 0.15014100074768066,
+   "starcoderKl": 1.1781423091888428,
+   "dclmKl": 0.17443059384822845,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r16",
+   "lr": 0.001,
+   "fineTuneLoss": 2.2314913272857666,
+   "forgetting": 0.26268625259399414,
+   "starcoderKl": 0.8443322777748108,
+   "dclmKl": 0.27321869134902954,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r16",
+   "lr": 0.002,
+   "fineTuneLoss": 2.1997439861297607,
+   "forgetting": 0.3811967372894287,
+   "starcoderKl": 0.9187019467353821,
+   "dclmKl": 0.3892139196395874,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r16",
+   "lr": 0.003,
+   "fineTuneLoss": 2.190251588821411,
+   "forgetting": 0.45167994499206543,
+   "starcoderKl": 0.9406353235244751,
+   "dclmKl": 0.4579697251319885,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r4",
+   "lr": 0.003,
+   "fineTuneLoss": 2.3327858448028564,
+   "forgetting": 0.28220057487487793,
+   "starcoderKl": 0.7243596315383911,
+   "dclmKl": 0.2874031364917755,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r4",
+   "lr": 0.005,
+   "fineTuneLoss": 2.3258721828460693,
+   "forgetting": 0.3368642330169678,
+   "starcoderKl": 0.7409440279006958,
+   "dclmKl": 0.34072545170783997,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r4",
+   "lr": 0.007,
+   "fineTuneLoss": 2.3248157501220703,
+   "forgetting": 0.3629333972930908,
+   "starcoderKl": 0.7388390898704529,
+   "dclmKl": 0.3656134605407715,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.001,
+   "fineTuneLoss": 2.109330892562866,
+   "forgetting": 0.4103665351867676,
+   "starcoderKl": 1.0390623807907104,
+   "dclmKl": 0.4208909571170807,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.002,
+   "fineTuneLoss": 2.0889453887939453,
+   "forgetting": 0.611198902130127,
+   "starcoderKl": 1.1092047691345215,
+   "dclmKl": 0.6179629564285278,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r64",
+   "lr": 0.0005,
+   "fineTuneLoss": 2.1541082859039307,
+   "forgetting": 0.26160573959350586,
+   "starcoderKl": 0.9438981413841248,
+   "dclmKl": 0.27471691370010376,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r8",
+   "lr": 0.002,
+   "fineTuneLoss": 2.267660617828369,
+   "forgetting": 0.30296754837036133,
+   "starcoderKl": 0.8095689415931702,
+   "dclmKl": 0.3094031512737274,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r8",
+   "lr": 0.003,
+   "fineTuneLoss": 2.2564427852630615,
+   "forgetting": 0.35761022567749023,
+   "starcoderKl": 0.8318512439727783,
+   "dclmKl": 0.3628743886947632,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  },
+  {
+   "base": "sam",
+   "method": "LoRA r8",
+   "lr": 0.005,
+   "fineTuneLoss": 2.252126693725586,
+   "forgetting": 0.4185764789581299,
+   "starcoderKl": 0.8486330509185791,
+   "dclmKl": 0.422245591878891,
+   "numSeeds": 1,
+   "starcoderKlSeedSd": null
+  }
+ ],
+ "a": {
+  "forgetting": {
+   "comparisons": [
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r4",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r4",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r4",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r4",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r8",
+     "b": "LoRA r16",
+     "gaps": [
+      {
+       "kl": 0.8443322777748108,
+       "forgettingA": 0.40295229583932923,
+       "forgettingB": 0.26268625259399414,
+       "gap": -0.1402660432453351,
+       "isOffsetRegime": false
+      },
+      {
+       "kl": 0.8486330509185791,
+       "forgettingA": 0.4185764789581299,
+       "forgettingB": 0.26953967438484966,
+       "gap": -0.14903680457328022,
+       "isOffsetRegime": false
+      }
+     ],
+     "verdict": "separate curves"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r8",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r16",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r4",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r4",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r4",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r4",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r8",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r8",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r16",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    }
+   ],
+   "quadraticRSquared": {
+    "pooled": 0.3914351830762862,
+    "perGroup": 0.8165819348046446
+   },
+   "spearman": 0.3885630498533724
+  },
+  "dclmKl": {
+   "comparisons": [
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r4",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "full",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r4",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r4",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r4",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r8",
+     "b": "LoRA r16",
+     "gaps": [
+      {
+       "kl": 0.8443322777748108,
+       "forgettingA": 0.4070301817033258,
+       "forgettingB": 0.27321869134902954,
+       "gap": -0.13381149035429624,
+       "isOffsetRegime": false
+      },
+      {
+       "kl": 0.8486330509185791,
+       "forgettingA": 0.422245591878891,
+       "forgettingB": 0.2799266567011651,
+       "gap": -0.14231893517772587,
+       "isOffsetRegime": false
+      }
+     ],
+     "verdict": "separate curves"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r8",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "sam",
+     "a": "LoRA r16",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r4",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "full",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r4",
+     "b": "LoRA r8",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r4",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r4",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r8",
+     "b": "LoRA r16",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r8",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    },
+    {
+     "base": "adamw",
+     "a": "LoRA r16",
+     "b": "LoRA r64",
+     "gaps": [],
+     "verdict": "KL ranges don't overlap"
+    }
+   ],
+   "quadraticRSquared": {
+    "pooled": 0.41745684004719397,
+    "perGroup": 0.8153320506433189
+   },
+   "spearman": 0.4211876832844574
+  }
+ },
+ "b": {
+  "forgetting": {
+   "full": [
+    {
+     "fineTuneLoss": 1.7680103778839111,
+     "referenceKl": 1.5826560258865356,
+     "otherKl": 1.579276136858698,
+     "referenceForgetting": 1.0126006603240967,
+     "otherForgetting": 0.6300192308342589,
+     "gap": -0.38258142948983775,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 1.8,
+     "referenceKl": 1.417837635235504,
+     "otherKl": 1.4731809255296973,
+     "referenceForgetting": 0.5270527344493103,
+     "otherForgetting": 0.4190930941750685,
+     "gap": -0.10795964027424182,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": -1.1214708461811649,
+     "bound": null,
+     "isKlDifferenceNoise": false,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 1.85,
+     "referenceKl": 1.2745373633561168,
+     "otherKl": 1.3340108602404217,
+     "referenceForgetting": 0.3061135070438532,
+     "otherForgetting": 0.24470452687081912,
+     "gap": -0.06140898017303409,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": -0.8804798467033049,
+     "bound": null,
+     "isKlDifferenceNoise": false,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 1.8931729793548584,
+     "referenceKl": 1.1687700748443604,
+     "otherKl": 1.2242976726837649,
+     "referenceForgetting": 0.20995688438415527,
+     "otherForgetting": 0.17814289010976694,
+     "gap": -0.03181399427438833,
+     "isOffsetRegime": false,
+     "isAsked": false
+    }
+   ],
+   "LoRA r4": [
+    {
+     "fineTuneLoss": 2.331819772720337,
+     "referenceKl": 0.7285423874855042,
+     "otherKl": 0.7266770318439314,
+     "referenceForgetting": 0.36812305450439453,
+     "otherForgetting": 0.2898389341683378,
+     "gap": -0.07828412033605675,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 2.3327858448028564,
+     "referenceKl": 0.7268824062782393,
+     "otherKl": 0.7243596315383911,
+     "referenceForgetting": 0.35534755765878806,
+     "otherForgetting": 0.28220057487487793,
+     "gap": -0.07314698278391013,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    }
+   ],
+   "LoRA r8": [
+    {
+     "fineTuneLoss": 2.266788959503174,
+     "referenceKl": 0.8270879983901978,
+     "otherKl": 0.8113003415102782,
+     "referenceForgetting": 0.40559935569763184,
+     "otherForgetting": 0.3072134438504757,
+     "gap": -0.09838591184715612,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 2.267660617828369,
+     "referenceKl": 0.824794213976149,
+     "otherKl": 0.8095689415931702,
+     "referenceForgetting": 0.40068684449923525,
+     "otherForgetting": 0.30296754837036133,
+     "gap": -0.09771929612887392,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    }
+   ],
+   "LoRA r16": [
+    {
+     "fineTuneLoss": 2.2065696716308594,
+     "referenceKl": 0.9218728542327881,
+     "otherKl": 0.9027124511536506,
+     "referenceForgetting": 0.5102548599243164,
+     "otherForgetting": 0.3557169563799408,
+     "gap": -0.15453790354437563,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 2.2314913272857666,
+     "referenceKl": 0.8535885501187761,
+     "otherKl": 0.8443322777748108,
+     "referenceForgetting": 0.354558142914673,
+     "otherForgetting": 0.26268625259399414,
+     "gap": -0.09187189032067888,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    }
+   ],
+   "LoRA r64": [
+    {
+     "fineTuneLoss": 2.110767364501953,
+     "referenceKl": 1.0854856967926025,
+     "otherKl": 1.036009484020439,
+     "referenceForgetting": 0.7414014339447021,
+     "otherForgetting": 0.40559424514124603,
+     "gap": -0.3358071888034561,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.6837672392839463,
+     "bound": null,
+     "isKlDifferenceNoise": false,
+     "verdict": "both"
+    },
+    {
+     "fineTuneLoss": 2.15,
+     "referenceKl": 0.9615978179344163,
+     "otherKl": 0.9526293754766154,
+     "referenceForgetting": 0.3800907247370025,
+     "otherForgetting": 0.27525440991556427,
+     "gap": -0.10483631482143824,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    },
+    {
+     "fineTuneLoss": 2.1541082859039307,
+     "referenceKl": 0.9511294785793941,
+     "otherKl": 0.9438981413841248,
+     "referenceForgetting": 0.3615634373694455,
+     "otherForgetting": 0.26160573959350586,
+     "gap": -0.09995769777593966,
+     "isOffsetRegime": false,
+     "isAsked": true,
+     "share": 0.0,
+     "bound": null,
+     "isKlDifferenceNoise": true,
+     "verdict": "same KL, less spill-over"
+    }
+   ]
+  }
+ },
+ "c": {
+  "forgetting": {
+   "sam LoRA r4": [],
+   "sam LoRA r8": [],
+   "sam LoRA r16": [],
+   "sam LoRA r64": [],
+   "adamw LoRA r4": [],
+   "adamw LoRA r8": [],
+   "adamw LoRA r16": [],
+   "adamw LoRA r64": []
+  }
+ },
+ "directionSpearman": 0.9963343108504397
+}
