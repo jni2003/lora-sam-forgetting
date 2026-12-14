@@ -420,6 +420,36 @@ python -m pytest -v
 
 <details>
 
+<summary><b>Reproduce Figures and Tables (local, from committed results)</b></summary>
+
+Every figure and table in this README is generated from the small result files in `results/`, so they can be rebuilt on a laptop without a GPU.
+```bash
+# 1. Negative forgetting
+python -m scripts.plotOffsetLocation --out results/offsetLocation.png
+python -m scripts.makeEstimateVsMeasuredTable --out results/estimateVsMeasuredTable.md
+# 2. Forgetting after finetuning
+python -m scripts.plot_forgetting --panels --out results/forgetting_panels.png
+python -m scripts.makeSeedTable --out results/seedTable.md
+python -m scripts.plot_forgetting --results-dir results/150m --panels --out results/150m/forgetting_panels.png
+python -m scripts.plotForgettingMusicPile --out results/musicpile/forgetting.png
+python -m scripts.plotForgettingByLength --out results/long/forgettingByLength.png
+python -m scripts.plotGapVsForgetting --out results/long/gapVsForgetting.png
+python -m scripts.makeStabilityTable --out results/stabilityTable.md
+# 3. Intruder counts
+python -m scripts.plotIntruders --eps 0.6 --out results/intruders_vs_forgetting.png
+python -m scripts.makeIntruderCountTable --out results/intruderCountTable.md
+# 4. Curvature
+python -m scripts.plotCurvature --out results/curvatureComparison.png
+# 5. Removing intruders
+python -m scripts.makeIntruderRemovalTable --format markdown --out results/intruderRemovalTable.md
+```
+
+</details>
+
+---
+
+<details>
+
 <summary><b>Reproduce Results on Cluster</b></summary>
 
 - NYU HPC Cloud Bursting.
@@ -449,9 +479,14 @@ source /ext3/miniforge3/etc/profile.d/conda.sh && conda create -y -n lora python
 source /ext3/env.sh && pip install -r requirements.txt && hf auth login
 exit
 ```
-#### Download Checkpoints and Build Data (one-time, CPU job)
+#### Download Checkpoints and Build Data (one-time, CPU)
 ```bash
-sbatch scripts/slurm/prepare.sbatch
+sbatch scripts/slurm/prepare.sbatch            # 60M checkpoints, held-out DCLM, 10M StarCoder tokens
+sbatch scripts/slurm/prepareMusicPile.sbatch   # MusicPile data
+bash scripts/slurm/run_in_env.sh hf download WattsIshaan/OLMo-150m-120B-sam-cosine config.yaml model.pt --local-dir checkpoints/olmo-150m-sam
+bash scripts/slurm/run_in_env.sh hf download WattsIshaan/OLMo-150m-120B-adamw-cosine config.yaml model.pt --local-dir checkpoints/olmo-150m-adamw
+bash scripts/slurm/run_in_env.sh python -m scripts.make_starcoder --train-tokens 40000000 --out-dir data/fresh40m
+bash scripts/slurm/run_in_env.sh python -m scripts.make_starcoder --train-tokens 100000000 --out-dir data/fresh100m
 ```
 
 </details>
@@ -460,16 +495,26 @@ sbatch scripts/slurm/prepare.sbatch
 
 <summary><b>Run Experiments</b></summary>
 
+Finetuning (GPU). Each run is BASE,LR[,RANK[,SEED]]; RANK "full" or left out = full finetuning.
 ```bash
-sbatch scripts/slurm/eval_base.sbatch               # base-model losses
-sbatch scripts/slurm/finetune.sbatch sam 5e-4       # one run: BASE LR [LORA_RANK] [SEED]
-sbatch scripts/slurm/finetune.sbatch adamw 5e-4 8   # e.g. LoRA rank 8
-sbatch --account=csci_ga_3033-134-2026fa --partition=n2c48m24 --mem=16G --time=00:30:00 --job-name=intruders --output=slurm-%x-%j.out --wrap "bash scripts/slurm/run_in_env.sh python -m scripts.countIntruders --runs checkpoints/finetuned/*"   # intruder counts (CPU)
-bash scripts/slurm/run_in_env.sh python -m scripts.plot_forgetting --panels --out results/forgetting_panels.png
-squeue --me                                         # check jobs; scancel <JOB_ID> to cancel
-python -m scripts.plotIntruders --eps 0.6 --out results/intruders_vs_forgetting.png    # intruder count vs forgetting plot
+sbatch scripts/slurm/eval_base.sbatch                                    # base-model losses (add --export=ALL,MODEL_SIZE=150m for 150M)
+sbatch scripts/slurm/finetune.sbatch sam 5e-4 8 1                        # one 10M-token run: BASE LR [LORA_RANK] [SEED]
+sbatch scripts/slurm/finetuneMany.sbatch sam,2e-4,full,1 adamw,2e-4,full,1   # several 10M-token runs in one job
+sbatch --export=ALL,TASK=starcoder,DATA=fresh40m scripts/slurm/finetuneLong.sbatch sam,1e-3,64 adamw,1e-3,64   # 40M new tokens (DATA=fresh100m for 100M; MODEL_SIZE=150m for 150M)
+sbatch scripts/slurm/finetuneMusicPile.sbatch sam,5e-5 adamw,5e-5        # MusicPile
+sbatch scripts/slurm/repairBases.sbatch                                  # repaired base models -> checkpoints/repaired
+sbatch --export=ALL,TASK=starcoder,DATA=fresh40m,BASE_DIR=checkpoints/repaired scripts/slurm/finetuneLong.sbatch sam,1e-3,64 adamw,1e-3,64   # runs on the repaired base models
 ```
-End the session under **My Interactive Sessions** when done (closing the tab doesn't end it).
+Analysis. Each script also takes `--base-dir`, `--model-size` and `--results-dir` for the 150M, longer and repaired runs.
+```bash
+sbatch --account=csci_ga_3033-134-2026fa --partition=n2c48m24 --mem=16G --time=00:30:00 --job-name=intruders --output=slurm-%x-%j.out --wrap "bash scripts/slurm/run_in_env.sh python -m scripts.countIntruders --runs checkpoints/finetuned/*_lr*"   # intruder counts (CPU)
+sbatch scripts/slurm/flatness.sbatch --out results/flatness.json         # whole-model flatness of both base models (GPU)
+sbatch scripts/slurm/curvature.sbatch --runs checkpoints/finetuned/sam_full_lr8e-4 checkpoints/finetuned/adamw_full_lr8e-4 checkpoints/finetuned/sam_lora64_lr2e-3 checkpoints/finetuned/adamw_lora64_lr2e-3 --out results/curvature.json   # curvature along intruders (GPU)
+sbatch --account=csci_ga_3033-134-2026fa --partition=c12m85-a100-1 --gres=gpu:1 --time=01:00:00 --job-name=curvatureUpdate --output=slurm-%x-%j.out --wrap "bash scripts/slurm/run_in_env.sh python -u -m scripts.curvatureAlongUpdate --runs checkpoints/finetuned/*_lr* --out results/curvatureUpdate.json"   # curvature along the whole update (GPU)
+sbatch --account=csci_ga_3033-134-2026fa --partition=c12m85-a100-1 --gres=gpu:1 --time=01:00:00 --job-name=shrinkIntruders --output=slurm-%x-%j.out --wrap "bash scripts/slurm/run_in_env.sh python -u -m scripts.shrinkIntruders --runs checkpoints/finetuned/*_full_lr8e-4 checkpoints/finetuned/*_lora64_lr2e-3 checkpoints/finetuned/*_lora8_lr5e-3 --out results/shrinkIntruders.json"   # intruder removal (GPU)
+squeue --me                                                              # check jobs; scancel <JOB_ID> to cancel
+```
+Commit the new files in `results/`, then rebuild the figures and tables locally (above). End the session under **My Interactive Sessions** when done (closing the tab doesn't end it).
 
 </details>
 
