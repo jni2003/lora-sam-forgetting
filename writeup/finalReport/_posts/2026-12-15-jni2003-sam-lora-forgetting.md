@@ -80,8 +80,31 @@ toc:
   - name: AI Usage
 ---
 
+{% include figure.liquid path="assets/img/2026-12-15-jni2003-sam-lora-forgetting/lossLandscapeUpdate.gif" class="img-fluid rounded z-depth-1" caption="Figure 1: ..." %}
+
 ## Motivation
 
+Watts et al. showed that models pretrained with Sharpness Aware Minimization (SAM) forget less after full finetuning compared to models pretrained with AdamW.
+
+Recently, LoRA (Low-Rank Adaptation) <d-cite key="hu2022lora"></d-cite> has become a popular way to finetune LLMs rather than full finetuning. Deeper investigation into LoRA by Shuttleworth et al. <d-cite key="shuttleworth2025lora"></d-cite> found that LoRA creates *intruder dimensions* (new high-rank singular vectors in the weight matrices completely different from the pretrained model). Furthermore, they noted that LoRA models with intruders forget more of their pretraining data.
+
+Putting these ideas together, I wondered if models trained with Watts et al.'s Sharpness-Aware Pretraining can reduce Shuttleworth et al.'s reported LoRA forgetting. How does SAM pretraining affect intruder dimensions (how many form, how strong, how flat the pretraining loss is along them), and how does that manifest in terms of forgetting. My central hypothesis:
+
+The forgetting caused by an intruder grows with the curvature of the pretraining loss along that intruder's direction.
+
+In this blog post I explore:
+
+1. Does SAM pretraining reduce forgetting after LoRA?
+  - Does that result hold for LoRA (rank 8 and 64) on the same SAM/AdamW checkpoints and data?
+    - Compare at matched finetuning loss, with full finetuning across the same learning rates as reference
+2. Does SAM pretraining change intruder dimensions?
+  - Do LoRA updates on SAM pretrained weight matrices create fewer or weaker intruder dimensions?
+3. Are SAM's intruders in flatter directions?
+  - For SAM and AdamW, compare curvature of the pretraining loss along each intruder direction and compare with random directions.
+4. What mechanisms impact forgetting?
+  - less or weaker intruders, the same intruders in flatter directions, both? Neither?
+
+Forgetting grows with the curvature of the pretraining loss along the whole finetuning update, not along individual intruder dimensions.
 
 ## Introduction
 
