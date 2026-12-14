@@ -1,7 +1,7 @@
 # AI generated tests for main tables and figures
 """Checks that the README's generated figure and tables read the right numbers from the result files:
 scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py, scripts/makeIntruderCountTable.py,
-scripts/makeEstimateVsMeasuredTable.py and the markdown option of
+scripts/makeEstimateVsMeasuredTable.py, scripts/plotOutputKl.py and the markdown option of
 scripts/makeIntruderRemovalTable.py."""
 
 import json
@@ -17,6 +17,7 @@ from scripts.makeIntruderCountTable import settingRows, stableRuns
 from scripts.makeSeedTable import seedRuns, tableRow
 from scripts.makeStabilityTable import ratioCell, runOutcomes, stableEdge
 from scripts.plotOffsetLocation import groupChanges
+from scripts.plotOutputKl import dclmOnlyPoints, finetuningCurves
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -149,3 +150,25 @@ def test_estimate_table_refuses_a_repaired_run_without_an_original():
 
     with pytest.raises(AssertionError, match="no original-checkpoint curvature"):
         estimateRows({}, repaired)
+
+
+def klSetting(base, method, lr, kl, forgetting, fineTuneLoss=2.0): # one seed-averaged run as scripts/analyzeOutputKl.py writes it
+    return {"base": base, "method": method, "lr": lr, "starcoderKl": kl, "forgetting": forgetting, "fineTuneLoss": fineTuneLoss}
+
+
+def test_kl_figure_keeps_dclm_only_runs_apart_and_sorts_each_curve_by_kl():
+    analysis = {"settingsAveraged": [klSetting("sam", "full", 3e-4, 1.7, 0.09), klSetting("sam", "full", 1e-5, 0.6, -0.18),
+                                     klSetting("adamw", "LoRA r64", 2e-3, 1.1, 0.18)],
+                "controls": [{"base": "sam", "starcoderKl": 0.3, "forgetting": -0.31}]}
+    baseLosses = {"sam": 3.0, "adamw": 3.0}
+
+    assert finetuningCurves(analysis, baseLosses) == {("sam", "full"): [(0.6, -0.18), (1.7, 0.09)],
+                                                      ("adamw", "LoRA r64"): [(1.1, 0.18)]}
+    assert dclmOnlyPoints(analysis) == {"sam": [(0.3, -0.31)]}
+
+
+def test_kl_figure_refuses_a_diverged_run():
+    analysis = {"settingsAveraged": [klSetting("adamw", "LoRA r64", 3e-3, 2.5, 1.0, fineTuneLoss=6.0)], "controls": []}
+
+    with pytest.raises(AssertionError, match="diverged run"):
+        finetuningCurves(analysis, {"sam": 3.0, "adamw": 3.0})
