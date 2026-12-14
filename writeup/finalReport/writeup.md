@@ -1,7 +1,7 @@
 ---
 layout: distill
-title: "Demo Submission: Empirical Scaling Laws Under Limited Compute Budgets"
-description: A demonstration final project blog post for SDL26Fall illustrating the ICLR 2026 Blogposts (Distill) format, including equations, static figures, interactive HTML charts, BibTeX citations, footnotes, code blocks, and Mermaid diagrams.
+title: "Does Sharpness-Aware Pretraining Reduce LoRA Forgetting, and Do Intruder Dimensions Explain How?"
+description: "Watts et al. showed that language models pretrained with sharpness aware minimization (SAM) forget less of their pretraining data after full finetuning. I test if this also holds for LoRA, and if it is related to the intruder dimensions Shuttleworth et al. showed that LoRA creates. After LoRA Rank 64 finetuning on Python code, Watts et al.'s 60M SAM pretrained model checkpoint's loss on held out web text rises 0.14 nats less than its AdamW pretrained pair's loss while learning slightly more code. This advantage grows with how much the AdamW model forgets, at both 60M and 150M model checkpoints. Intruder dimensions do not explain it. At equal forgetting, the SAM model has slightly more intruders. The pretraining loss is flatter along these intruders on the SAM model, but because the SAM model's loss landscape is already flatter in general. Removing these intruders barely changes forgetting. Instead, the whole finetuning update lies along flatter directions. "
 date: 2026-12-15
 future: true
 htmlwidgets: true
@@ -13,112 +13,203 @@ mermaid:
   zoomable: true
 
 authors:
-  - name: Alice Chen
+  - name: Joel Indurkar
     affiliations:
-      name: SDL26Fall, Group 01
-  - name: Bob Zhang
-    affiliations:
-      name: SDL26Fall, Group 01
+      name: SDL26Fall, Group 0
 
-bibliography: 2026-12-15-group01-demo-scaling-laws.bib
+bibliography: 2026-12-15-jni2003-sam-lora-forgetting.bib
 
 toc:
+  - name: Motivation
   - name: Introduction
-  - name: Problem Formulation
-  - name: Experimental Results
     subsections:
-      - name: Interactive Compute-Optimal Explorer
-  - name: Implementation Sketch
-  - name: Pipeline Overview
-  - name: Takeaways
+      - name: SAM pretraining and forgetting
+      - name: LoRA intruder dimensions
+      - name: Forgetting and curvature
+      - name: Hypothesis
+  - name: Experimental Setup
+    subsections:
+      - name: Models
+      - name: Data
+      - name: Finetuning
+      - name: Comparing at equal learning
+      - name: Intruders and curvature
+  - name: Negative Forgetting
+    subsections:
+      - name: What negative forgetting means
+      - name: Training the checkpoints longer removes the leftover loss
+  - name: SAM pretraining reduces forgetting after LoRA
+    subsections:
+      - name: At Rank 64 the SAM model forgets less while learning more
+      - name: The advantage grows with how much the AdamW model forgets
+      - name: The advantage is not from recovering leftover loss
+  - name: Intruder counts do not explain why the SAM model forgets less
+    subsections:
+      - name: At the same learning rate, the SAM model forms half as many intruders
+      - name: The count difference fades with longer finetuning and at 150M
+      - name: At equal forgetting, the SAM model has slightly more intruders
+  - name: Intruders on the SAM model are flatter only because the whole SAM model is flatter
+    subsections:
+      - name: the SAM model is flatter overall
+      - name: intruders are flatter by the same factor as random directions
+  - name: Forgetting comes from the whole update not the intruders
+    subsections:
+      - name: Removing intruders barely changes forgetting
+      - name: The whole update lies along flatter directions
+  - name: Discussion of Future Work and Implications
+    subsections:
+      - name: Follow Up Hypothesis
+      - name: Other Future Work
+      - name: Predicting Forgetting Across Methods
+      - name: Limitations
+  - name: Appendix
+    subsections:
+      - name: A. Theory
+      - name: B. Source of leftover loss
+      - name: C. 150M models
+      - name: D. MusicPile
+      - name: E. Longer finetuning
+      - name: F. LoRA Ranks 4 to 128
+      - name: G. Highest stable learning rates
+      - name: H. Full intruder counts
+      - name: I. Curvature details
+      - name: J. LoRA vs full finetuning
+      - name: K. Output KL
+      - name: L. Loss surface
+      - name: M. Pipeline
+  - name: AI Usage
 ---
 
-> **Note (Demo Post):** This is a simulated student submission for **SDL26Fall Final Project** (`group01`) demonstrating every major feature supported by the ICLR 2026 Blogposts template. Course staff can remove or archive this post once real student submissions arrive.
+## Motivation
+
 
 ## Introduction
 
-Neural scaling laws show that validation cross-entropy loss decays smoothly as a power law in model parameter count $$N$$, dataset size $$D$$, and training compute $$C$$ <d-cite key="kaplan2020scaling,hoffmann2022chinchilla"></d-cite>. However, in course-scale experiments where total compute is constrained to a handful of GPU-hours, hyperparameter choices such as batch size and learning-rate schedule can easily dominate the asymptotic trend.<d-footnote>In practice, learning-rate warmup and cosine decay horizon need to be matched to the exact token budget rather than truncated mid-schedule.</d-footnote>
+### SAM pretraining and forgetting
 
-In this demo project, we illustrate how a clean Distill-style blog post presents methodology, figures, interactive plots, and concise takeaways in a single self-contained page.
 
-## Problem Formulation
+### LoRA intruder dimensions
 
-Following the Chinchilla parametric loss formulation <d-cite key="hoffmann2022chinchilla"></d-cite>, we model expected validation loss as:
 
-$$
-L(N, D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}
-$$
+### Forgetting and curvature
 
-subject to the approximate compute constraint $$C \approx 6 N D$$ for dense Transformer language models. Minimizing $$L(N, D)$$ with a Lagrange multiplier yields the compute-optimal allocation:
 
-$$
-N_{\text{opt}}(C) \propto C^{a}, \quad D_{\text{opt}}(C) \propto C^{b}, \quad \text{where } a = \frac{\beta}{\alpha + \beta},\; b = \frac{\alpha}{\alpha + \beta}.
-$$
+### Hypothesis
 
-## Experimental Results
 
-Figure 1 compares synthetic isoFLOP curves across three fixed compute budgets using the repository's `figure.liquid` include tag (which automatically handles the `/SDL26Fall-FinalProject` base URL).
+## Experimental Setup
 
-<div class="row mt-3">
-  <div class="col-sm mt-3 mt-md-0">
-    {% include figure.liquid path="assets/img/2026-12-15-group01-demo-scaling-laws/scaling_curve.png" class="img-fluid rounded z-depth-1" caption="Figure 1: Illustrative IsoFLOP validation loss curves across three compute budgets (synthetic demo data)." %}
-  </div>
-</div>
+### Models
 
-### Interactive Compute-Optimal Explorer
 
-Students can also embed self-contained interactive HTML charts saved under `assets/html/<SLUG>/`. Adjust the compute budget slider below to inspect how the optimal parameter count $$N_{\text{opt}}$$ shifts as compute scales:
+### Data
 
-<div class="l-page">
-  <iframe
-    src="{{ '/assets/html/2026-12-15-group01-demo-scaling-laws/interactive_loss.html' | relative_url }}"
-    frameborder="0"
-    scrolling="no"
-    height="430px"
-    width="100%"
-    title="Interactive IsoFLOP Curve Explorer"
-  ></iframe>
-</div>
 
-## Implementation Sketch
+### Finetuning
 
-Syntax-highlighted code blocks work out of the box with standard fenced Markdown or Liquid `highlight` blocks:
 
-```python
-import math
+### Comparing at equal learning
 
-def chinchilla_loss(N: float, D: float, E: float = 1.69, A: float = 406.4, B: float = 410.7,
-                    alpha: float = 0.34, beta: float = 0.28) -> float:
-    """Parametric scaling law loss L(N, D) from Hoffmann et al. (2022)."""
-    return E + A * (N ** -alpha) + B * (D ** -beta)
 
-def optimal_params(C: float, A: float = 406.4, B: float = 410.7,
-                   alpha: float = 0.34, beta: float = 0.28) -> tuple[float, float]:
-    """Closed-form compute-optimal (N_opt, D_opt) under C = 6 * N * D."""
-    G = (alpha * A / (beta * B)) ** (1.0 / (alpha + beta))
-    a = beta / (alpha + beta)
-    N_opt = G * ((C / 6.0) ** a)
-    D_opt = (C / 6.0) / N_opt
-    return N_opt, D_opt
-```
+### Intruders and curvature
 
-## Pipeline Overview
 
-Mermaid diagrams can be written directly inside fenced `mermaid` blocks (remember to enable `mermaid.enabled: true` in the front matter):
+## Negative Forgetting
 
-```mermaid
-flowchart LR
-  A[Fork Course Repo] --> B[Create _posts/SLUG.md + assets]
-  B --> C[Local Preview via Docker]
-  C --> D[Open Pull Request with title=SLUG]
-  D --> E{PR Validation CI}
-  E -- Pass --> F[TA Reviews & Merges]
-  E -- Fail --> B
-  F --> G[Auto-Deploy to Course Website]
-```
+### What negative forgetting means
 
-## Takeaways
 
-1. **Self-contained assets**: Keeping all figures in `assets/img/<SLUG>/`, interactive charts in `assets/html/<SLUG>/`, and citations in `assets/bibliography/<SLUG>.bib` guarantees zero broken links across all student posts.
-2. **Readable exposition**: Combining equations, concise captions, and interactive inspection makes grading and peer reading much faster than static PDF reports.
-3. **Reproducibility**: Link your project code repository and clearly document hyperparameters, seeds, and evaluation protocols.
+### Training the checkpoints longer removes the leftover loss
+
+
+## SAM pretraining reduces forgetting after LoRA
+
+### At Rank 64 the SAM model forgets less while learning more
+
+
+### The advantage grows with how much the AdamW model forgets
+
+
+### The advantage is not from recovering leftover loss
+
+
+## Intruder counts do not explain why the SAM model forgets less
+
+### At the same learning rate, the SAM model forms half as many intruders
+
+
+### The count difference fades with longer finetuning and at 150M
+
+
+### At equal forgetting, the SAM model has slightly more intruders
+
+## Intruders on the SAM model are flatter only because the whole SAM model is flatter
+
+### the SAM model is flatter overall
+
+
+### intruders are flatter by the same factor as random directions
+
+
+## Forgetting comes from the whole update not the intruders
+
+### Removing intruders barely changes forgetting
+
+
+### The whole update lies along flatter directions
+
+
+## Discussion of Future Work and Implications
+
+### Follow Up Hypothesis
+
+
+### Other Future Work
+
+### Predicting Forgetting Across Methods
+
+
+### Limitations
+
+## Appendix
+
+### A. Theory
+
+#### Forgetting as a second-order expansion, and why it can be negative
+
+
+#### Splitting the estimate into intruder and remaining parts
+
+#### An update with no preferred direction inherits average curvature
+
+
+### B. Source of leftover loss
+
+### C. 150M models
+
+### D. MusicPile
+
+### E. Longer finetuning
+
+### F. LoRA Ranks 4 to 128
+
+### G. Highest stable learning rates
+
+
+### H. Full intruder counts
+
+### I. Curvature details
+
+### J. LoRA vs full finetuning
+
+
+### K. Output KL
+
+
+### L. Loss surface
+
+
+### M. Pipeline
+
+
+## AI Usage
