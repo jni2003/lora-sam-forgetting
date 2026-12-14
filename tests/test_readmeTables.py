@@ -195,3 +195,18 @@ def test_fingerprint_table_lists_only_loss_matched_pairs_with_a_real_sam_advanta
 def test_fingerprint_table_refuses_a_judged_pair_without_a_verdict():
     with pytest.raises(AssertionError, match="no verdict"):
         fingerprintRows({"150M": [fingerprintPair("full", 2e-4, 0.07, verdict=None)]})
+
+
+def test_kl_figure_accepts_an_analysis_without_dclm_only_runs_and_with_ranks_4_and_16():
+    analysis = {"settingsAveraged": [klSetting("sam", "LoRA r4", 5e-3, 0.72, 0.30), klSetting("sam", "LoRA r16", 2e-3, 0.90, 0.45)],
+                "controls": []}  # the repaired analysis: no DCLM-only runs
+
+    assert set(finetuningCurves(analysis, {"sam": 3.0, "adamw": 3.0})) == {("sam", "LoRA r4"), ("sam", "LoRA r16")}
+    assert dclmOnlyPoints(analysis) == {}
+
+
+def test_kl_figure_refuses_a_method_it_has_no_marker_for():
+    analysis = {"settingsAveraged": [klSetting("sam", "LoRA r32", 2e-3, 0.95, 0.4)], "controls": []}
+
+    with pytest.raises(AssertionError, match="no marker"):
+        finetuningCurves(analysis, {"sam": 3.0, "adamw": 3.0})
