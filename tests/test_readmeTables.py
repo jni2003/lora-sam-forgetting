@@ -1,7 +1,7 @@
 # AI generated tests for main tables and figures
 """Checks that the README's generated figure and tables read the right numbers from the result files:
 scripts/plotOffsetLocation.py, scripts/makeSeedTable.py, scripts/makeStabilityTable.py, scripts/makeIntruderCountTable.py,
-scripts/makeEstimateVsMeasuredTable.py, scripts/plotOutputKl.py and the markdown option of
+scripts/makeEstimateVsMeasuredTable.py, scripts/plotOutputKl.py, scripts/makeFingerprintTable.py and the markdown option of
 scripts/makeIntruderRemovalTable.py."""
 
 import json
@@ -16,6 +16,7 @@ from scripts.makeEstimateVsMeasuredTable import tableRows as estimateRows
 from scripts.makeIntruderCountTable import settingRows, stableRuns
 from scripts.makeSeedTable import seedRuns, tableRow
 from scripts.makeStabilityTable import ratioCell, runOutcomes, stableEdge
+from scripts.makeFingerprintTable import tableRows as fingerprintRows
 from scripts.plotOffsetLocation import groupChanges
 from scripts.plotOutputKl import dclmOnlyPoints, finetuningCurves
 
@@ -172,3 +173,25 @@ def test_kl_figure_refuses_a_diverged_run():
 
     with pytest.raises(AssertionError, match="diverged run"):
         finetuningCurves(analysis, {"sam": 3.0, "adamw": 3.0})
+
+
+def fingerprintPair(method, lr, gap, isLossMatched=True, verdict="damage"): # one SAM-vs-AdamW pair as scripts/fingerprintSamVsAdamw.py writes it
+    parts = {f"{part}{end}": value for part, value in [("offsetPart", -0.01), ("damagePart", gap + 0.01)]
+             for end, value in [("", value), ("Low", value - 0.01), ("High", value + 0.01)]}
+    return {"method": method, "lr": lr, "gap": gap, "isLossMatched": isLossMatched, "verdict": verdict, **parts}
+
+
+def test_fingerprint_table_lists_only_loss_matched_pairs_with_a_real_sam_advantage():
+    pairs = [fingerprintPair("full", 3e-4, 0.17), fingerprintPair("LoRA r64", 1e-3, 0.07),
+             fingerprintPair("full", 1e-4, 0.015, verdict="mixed"),           # gap too small to judge
+             fingerprintPair("full", 8e-4, 0.31, isLossMatched=False, verdict=None)]  # StarCoder losses too far apart
+
+    rows = fingerprintRows({"60M": pairs})
+
+    assert [row.split(" | ")[1:3] for row in rows] == [["LoRA Rank 64", "1e-3"], ["Full Finetuning", "3e-4"]]
+    assert "+0.080 [+0.070, +0.090]" in rows[0]
+
+
+def test_fingerprint_table_refuses_a_judged_pair_without_a_verdict():
+    with pytest.raises(AssertionError, match="no verdict"):
+        fingerprintRows({"150M": [fingerprintPair("full", 2e-4, 0.07, verdict=None)]})
